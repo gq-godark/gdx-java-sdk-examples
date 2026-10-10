@@ -173,10 +173,7 @@ Types.OrderAck ack =
         "BTC-USDC-PERP", "SELL", "LIMIT", "0.01", "999999", "GTC", false, null, null);
 ```
 
-A non-blank client-order id is registered only after a **successful WebSocket**
-place: `POST /orders/_register_coid` runs with the place correlation, and the
-local map is written only after HTTP 200. REST `placeOrder` refuses a
-client-order id; it does not register one.
+A non-blank client-order id is sealed inside the encrypted place. The sequencer owns the live mapping. There is no `POST /orders/_register_coid`. If the place outcome is unknown, query Get Order by that client id before retrying, then cancel the returned venue order id. Disconnect does not cancel resting orders.
 
 **Read a position.** After `subscribe("positions")`, use
 `onPositionsSnapshot` / `pollPositionsSnapshot` (`PositionRow.size` and

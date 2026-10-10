@@ -187,9 +187,7 @@ cap (localnet 5%); typical explicit values are 50–500 bps (0.5%–5%). `PEG` i
 not post-only.
 
 WebSocket login uses the REST access token, not `id:secret:passphrase`. A
-client-order id is registered only after a successful WebSocket place and is
-cached only after `POST /orders/_register_coid` returns HTTP 200. REST place
-does not register a client-order id.
+client-order id is sealed inside the encrypted place. The sequencer owns the live mapping. There is no `POST /orders/_register_coid`. Query by that id before retrying an unknown place, then cancel the venue order id. Disconnect does not cancel resting orders.
 
 ## Core Types
 

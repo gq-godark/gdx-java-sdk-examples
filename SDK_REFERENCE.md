@@ -182,12 +182,7 @@ WebSocket login uses the REST access token from `POST /api/v1/auth/token`
 and sends it on the authenticate frame. Do not send `id:secret:passphrase` on
 `/ws/v1`.
 
-A non-blank client-order id is registered only after a successful WebSocket
-place (ack `success` and a non-blank `orderId`). The SDK then calls
-`POST /orders/_register_coid` with the place-header correlation and caches the
-mapping only after HTTP 200. A failed register is not swallowed. REST
-`placeOrder` rejects a client-order id: REST place does not arm the
-correlation and does not register it.
+A non-blank client-order id is sealed inside the encrypted place. The sequencer owns the live `(account, client_order_id)` mapping. There is no `POST /orders/_register_coid`. If the place outcome is unknown, query Get Order by that client id before retrying, then cancel the returned venue order id. Disconnect does not cancel resting orders.
 
 ### Streams
 

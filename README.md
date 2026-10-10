@@ -149,11 +149,9 @@ Environment **names** only (values stay in `.env`, never in this README):
 `POST /api/v1/auth/token` and keeps the returned `access_token`. See
 `./gradlew runRestClientExample`.
 
-**WebSocket login.** `GodarkClient.connect()` does not send
-`id:secret:passphrase` on the socket. For a key pair it mints that same REST
-access token (`AccessToken.mintAccessToken`) and passes the token to the
-WebSocket `authenticate` frame. A legacy opaque `GODARK_API_KEY` is sent as
-the token itself.
+**WebSocket login.** `GodarkClient.connect()` signs the API key
+(`api_key`, passphrase, timestamp, HMAC-SHA256) and sends that login frame.
+A legacy opaque `GODARK_API_KEY` is sent only when the key triple is absent.
 
 **Subscribe.** On `/ws/v1` the channels are `orders`, `positions`, `volume`,
 `open_interest`, and `funding_rate`. An unknown name fails the subscribe

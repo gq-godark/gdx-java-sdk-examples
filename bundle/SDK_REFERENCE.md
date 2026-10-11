@@ -105,7 +105,7 @@ TransportConfig transport =
 
 | Method | Signature | Purpose |
 |--------|-----------|---------|
-| `connect` | `void connect() throws GodarkException` | Mint a REST access token, then WebSocket-authenticate with that token |
+| `connect` | `void connect() throws GodarkException` | Sign the key-pair WebSocket login |
 | `disconnect` | `void disconnect()` | Close socket and reset session |
 | `logout` | `void logout() throws GodarkException` | Logout then disconnect |
 | `close` | `void close()` | `AutoCloseable` — delegates to `disconnect()` |
@@ -186,7 +186,7 @@ only to `MARKET` and `STOP_MARKET`. Omit it (null) to use the venue max walk
 cap (localnet 5%); typical explicit values are 50–500 bps (0.5%–5%). `PEG` is
 not post-only.
 
-WebSocket login uses the REST access token, not `id:secret:passphrase`. A
+Key-pair WebSocket login signs `{timestamp}GET/ws/v1` with HMAC-SHA256 and sends `api_key`, passphrase, timestamp, and signature. It does not mint or use a REST access token. A
 client-order id is sealed inside the encrypted place. The sequencer owns the live mapping. There is no `POST /orders/_register_coid`. Query by that id before retrying an unknown place, then cancel the venue order id. Disconnect does not cancel resting orders.
 
 ## Core Types

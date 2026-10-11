@@ -157,7 +157,7 @@ consumer site.
 
 | Method | Signature | Purpose |
 |--------|-----------|---------|
-| `connect` | `void connect() throws GodarkException` | Mint a REST access token for key-pair credentials, then WebSocket-authenticate with that token and open the HPKE session |
+| `connect` | `void connect() throws GodarkException` | Sign the key-pair WebSocket login and open the HPKE session |
 | `disconnect` | `void disconnect()` | Close socket and reset session |
 | `logout` | `void logout() throws GodarkException` | Logout then disconnect |
 | `close` | `void close()` | `AutoCloseable` — delegates to `disconnect()` |

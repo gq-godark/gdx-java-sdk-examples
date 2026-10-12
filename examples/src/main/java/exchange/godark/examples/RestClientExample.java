@@ -2,12 +2,11 @@ package exchange.godark.examples;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import exchange.godark.examples.support.ExamplesEnv;
-import godark.GodarkException;
 import godark.GodarkRestClient;
 import godark.Types;
 
 /**
- * Minimal GodarkRestClient demo — public market-data GETs, REST auth, and account snapshots.
+ * Minimal GodarkRestClient demo — public market-data GETs, HMAC-signed REST, and account snapshots.
  *
  * <p>For encrypted place/modify/cancel over REST, see the REST trader sample in the SDK.
  *
@@ -15,7 +14,9 @@ import godark.Types;
  *   ./gradlew -p examples runRestClientExample
  * </pre>
  *
- * <p>Environment: GODARK_API_KEY_ID, GODARK_API_SECRET, GODARK_PASSPHRASE; optional GODARK_REST_URL.
+ * <p>Environment: GODARK_API_KEY_ID, GODARK_API_SECRET, GODARK_PASSPHRASE; GODARK_ACCOUNT for
+ * encrypted reads (localnet defaults to 4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM); optional
+ * GODARK_REST_URL.
  */
 public final class RestClientExample {
 
@@ -37,20 +38,30 @@ public final class RestClientExample {
       return;
     }
 
+    String restBase =
+        ExamplesEnv.first(
+            "GODARK_REST_URL", "GDX_REST_URL", "GODARK_EDGE_URL", "GDX_EDGE_URL");
+    String httpBase =
+        restBase != null && !restBase.isBlank()
+            ? exchange.godark.examples.support.LiveMark.httpOrigin(restBase)
+            : null;
     GodarkRestClient.Builder builder =
         GodarkRestClient.builder()
             .apiKeyId(apiKeyId)
             .apiSecret(apiSecret)
             .passphrase(passphrase);
     String configuredAccount = ExamplesEnv.first("GODARK_ACCOUNT", "GDX_ACCOUNT");
+    if (configuredAccount == null || configuredAccount.isBlank()) {
+      String host = httpBase == null ? "" : httpBase.toLowerCase();
+      if (host.contains("127.0.0.1") || host.contains("localhost")) {
+        configuredAccount = "4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM";
+      }
+    }
     if (configuredAccount != null && !configuredAccount.isBlank()) {
       builder.account(configuredAccount);
     }
-    String restBase =
-        ExamplesEnv.first(
-            "GODARK_REST_URL", "GDX_REST_URL", "GODARK_EDGE_URL", "GDX_EDGE_URL");
-    if (restBase != null && !restBase.isBlank()) {
-      builder.restBaseUrl(exchange.godark.examples.support.LiveMark.httpOrigin(restBase));
+    if (httpBase != null) {
+      builder.restBaseUrl(httpBase);
     }
 
     try (GodarkRestClient client = builder.build()) {
@@ -64,11 +75,9 @@ public final class RestClientExample {
       System.out.printf(
           "volume: total_24h=%s symbols=%d%n", vol.path("total_volume_24h").asText("?"), symCount);
 
-      System.out.println("connecting (REST auth/token)...");
+      System.out.println("connecting (HMAC-signed REST)...");
       client.connect();
-      System.out.printf(
-          "identity account=%s scope=%s%n",
-          client.account().orElse("?"), client.tokenScope().orElse(""));
+      System.out.printf("identity account=%s%n", client.account().orElse("?"));
 
       Types.PositionsSnapshot positions = client.getPositions();
       Types.OpenOrdersSnapshot open = client.getOpenOrders();

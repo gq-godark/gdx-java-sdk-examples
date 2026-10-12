@@ -62,7 +62,7 @@ Optional:
 
 - `GODARK_EDGE_URL` — override the edge URL (default: public testnet `wss://api.godark-dex.com` via the SDK Testnet environment preset).
 - `GDX_HPKE_STATIC_PUBLIC_KEY` — sequencer HPKE static public key (64 hex). Required for **localnet/custom** encrypted trading; hosted testnet/devnet pins are baked in. Aliases: `GDX_HPKE_STATIC_PUBKEY`, `GODARK_HPKE_STATIC_PUBLIC_KEY`, `VITE_GDX_HPKE_STATIC_PUBKEY`.
-- `GODARK_ACCOUNT` — optional base58 fallback for custom edges that omit `account` from auth.
+- `GODARK_ACCOUNT` — base58 L2 account for encrypted REST. The edge does not return one. Localnet: `4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM`.
 - `GODARK_TLS_SKIP_VERIFY` — set to `1` / `true` for dev TLS on `wss://`.
 
 Legacy `GDX_*` names are accepted when the matching `GODARK_*` key is unset.
@@ -71,12 +71,15 @@ Legacy `GDX_*` names are accepted when the matching `GODARK_*` key is unset.
 
 ```bash
 GODARK_EDGE_URL=ws://127.0.0.1:13300
-GODARK_API_KEY=test-key-1
+GODARK_REST_URL=http://127.0.0.1:13300
+GODARK_API_KEY_ID=gdk_...
+GODARK_API_SECRET=...
+GODARK_PASSPHRASE=...
+GODARK_ACCOUNT=4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM
 GDX_HPKE_STATIC_PUBLIC_KEY=1d61f116451fdfda1aa4aaf50b7200c3b362d0445bfa2d7ef1f80b3b8881a533
-gdx fund 00000000-0000-4000-8000-000000000001
 ```
 
-Copy `VITE_GDX_HPKE_STATIC_PUBKEY` from `gdx-web/.env.localnet` if your pin differs.
+Protected REST is HMAC-signed (`API-Key`, `API-Passphrase`, `API-Timestamp`, `API-Signature`). There is no `POST /api/v1/auth/token`. Copy `VITE_GDX_HPKE_STATIC_PUBKEY` from `gdx-web/.env.localnet` if your pin differs. WebSocket login signs `GET /ws/v1`.
 
 ## Install
 
@@ -142,16 +145,23 @@ Environment **names** only (values stay in `.env`, never in this README):
 | `GODARK_PASSPHRASE` | Key-pair passphrase |
 | `GODARK_EDGE_URL` | Optional edge origin (`GodarkClient` appends `/ws/v1`) |
 | `GODARK_REST_URL` | Optional REST origin for `GodarkRestClient` |
-| `GODARK_ACCOUNT` | Optional base58 fallback when auth omits `account` |
+| `GODARK_ACCOUNT` | Base58 account for encrypted REST. Localnet: `4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM` |
 | `GDX_HPKE_STATIC_PUBLIC_KEY` | Required for localnet/custom HPKE |
 
-**REST auth.** `GodarkRestClient.connect()` posts `client_credentials` to
-`POST /api/v1/auth/token` and keeps the returned `access_token`. See
+**REST auth.** Each protected request is HMAC-signed. Headers are `API-Key`
+(`gdk_` + 32 hex), `API-Passphrase`, `API-Timestamp` (unix milliseconds), and
+`API-Signature` (standard-base64 HMAC-SHA256). The HMAC key is the raw SHA-256
+of the API secret. The message is `{timestamp_ms}{METHOD}{path}{body}`, and
+`path` includes the query (for example `/api/v1/orders`). Empty bodies sign as
+empty bytes. The edge allows 5 seconds of clock skew. `GET /api/v1/time`,
+`GET /api/v1/instruments`, and `GET /api/v1/rate-limits` stay unsigned.
+`connect()` does not mint a token. Set `GODARK_ACCOUNT` for encrypted bodies;
+localnet is `4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM`. See
 `./gradlew runRestClientExample`.
 
-**WebSocket login.** `GodarkClient.connect()` signs the API key
-(`api_key`, passphrase, timestamp, HMAC-SHA256) and sends that login frame.
-A legacy opaque `GODARK_API_KEY` is sent only when the key triple is absent.
+**WebSocket login.** `GodarkClient.connect()` signs `GET /ws/v1` with the same
+HMAC (empty body) and sends `api_key`, passphrase, timestamp, and signature.
+The auth result includes `account`.
 
 **Subscribe.** On `/ws/v1` the channels are `orders`, `positions`, `volume`,
 `open_interest`, and `funding_rate`. An unknown name fails the subscribe
@@ -186,7 +196,7 @@ and account over HTTP.
 |--------|-------------|---------|
 | `Quickstart.java` | `./gradlew runQuickstart` | Connect → subscribe `orders` + `positions` → post-only LIMIT sell priced from the live mark → cancel that order |
 | `FullTraderExample.java` | `./gradlew runFullTraderExample` | Callbacks, post-only place / modify / cancel, mass-quote of its own orders |
-| `RestClientExample.java` | `./gradlew runRestClientExample` | REST token auth, positions / open orders / account reads, public funding / OI / volume |
+| `RestClientExample.java` | `./gradlew runRestClientExample` | HMAC-signed REST, positions / open orders / account reads, public funding / OI / volume |
 
 The bundled samples place post-only **`LIMIT`** orders only.
 

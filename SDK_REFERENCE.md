@@ -12,8 +12,8 @@ standalone-bot walkthrough, JAR layout / internals, refresh discipline, and
 sourcing-from-git instructions).
 
 > Scope: the MM examples use persistent **WebSocket encrypted trading** via
-> `godark.GodarkClient`. The SDK also provides `GodarkRestClient` for bearer
-> authentication, one-shot HPKE account snapshots, and encrypted
+> `godark.GodarkClient`. The SDK also provides `GodarkRestClient` for HMAC-signed
+> REST, one-shot HPKE account snapshots, and encrypted
 > place / modify / cancel operations. The bundle includes
 > `RestClientExample` for REST auth, account reads, and public market-data
 > GETs; it does not include or claim a full REST trader or REST mass-quote /

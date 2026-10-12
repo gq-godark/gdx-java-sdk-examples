@@ -86,7 +86,7 @@ Protected REST is HMAC-signed (`API-Key`, `API-Passphrase`, `API-Timestamp`, `AP
 ### From a released ZIP (recommended for MMs)
 
 Download the latest **`gdx-java-sdk-*.zip`** from
-[GitHub Releases](https://github.com/gq-godark/gdx-java-sdk-examples/releases)
+[GitLab Releases](https://gitlab.prod-env.goquant.io/godark/gdx-java-sdk-examples/-/releases)
 and unzip it. The bundle contains the prebuilt `godark-*-all.jar`, the Gradle
 example project, and `.env.example` at the bundle root.
 
@@ -113,7 +113,7 @@ Credentials must live under `examples/` (Gradle’s working directory). The root
 `.env.example` is only a pointer — do not copy it.
 
 ```bash
-git clone https://github.com/gq-godark/gdx-java-sdk-examples.git
+git clone https://gitlab.prod-env.goquant.io/godark/gdx-java-sdk-examples.git
 cd gdx-java-sdk-examples
 cp examples/.env.example examples/.env
 # fill in credentials
@@ -223,7 +223,7 @@ local `.env`, build artifacts) are **not** included.
 
 CI publishes a tagged `gdx-java-sdk-*.zip` on every push to `main` via
 `.github/workflows/release.yml`; download from
-[GitHub Releases](https://github.com/gq-godark/gdx-java-sdk-examples/releases).
+[GitLab Releases](https://gitlab.prod-env.goquant.io/godark/gdx-java-sdk-examples/-/releases).
 
 ## Layout
 

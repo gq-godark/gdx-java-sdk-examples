@@ -512,7 +512,9 @@ SDK pushes.
 
 ## REST client example
 
-Only `RestClientExample` is claimed here: it demonstrates REST auth, account
-snapshots, positions and open-order reads, and public funding/OI/volume GETs. It is not a full
-REST trader. Encrypted place/cancel/modify/update-leverage remain WebSocket-only
-via `GodarkClient`.
+`RestClientExample` demonstrates REST auth, account snapshots, positions,
+open-order reads, and public funding/OI/volume GETs. `GodarkRestClient` also
+supports encrypted place/get/modify/cancel, batch operations, mass quote, and
+`updateLeverage`. Current core intentionally has no REST leverage read:
+consume authenticated WebSocket leverage-settings pushes when that state is
+required.

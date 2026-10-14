@@ -247,6 +247,15 @@ public final class FullTraderExample {
       if (u.postOnly()) {
         badges.append("  post_only=true");
       }
+      if (u.avgFillPrice() != null) {
+        badges.append("  avgFillPrice=").append(u.avgFillPrice());
+      }
+      if (u.tradingFee() != null) {
+        badges.append("  tradingFee=").append(u.tradingFee());
+      }
+      if (u.realizedPnl() != null) {
+        badges.append("  realizedPnl=").append(u.realizedPnl());
+      }
       System.out.printf(
           "ORDER  %s  id=%s  status=%s  filled=%s  remaining=%s%s%n",
           u.updateType(),

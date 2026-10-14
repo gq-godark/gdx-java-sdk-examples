@@ -210,8 +210,15 @@ and sizes. Pass literals such as quantity `"0.001"` and price `"67500.5"`.
 ### OrderUpdate
 
 Record fields include `orderId`, `symbolId`, `side`, `status`, `updateType`,
-`price`, `quantity`, `filledQty`, `remainingQty`, `timestamp`, and related
-lifecycle fields.
+`price`, `quantity`, `filledQty`, `remainingQty`, `timestamp`, `avgFillPrice`,
+`tradingFee`, `realizedPnl`, and related lifecycle fields.
+
+`price` is the submitted limit price (the working limit on the order).
+`avgFillPrice` is the execution VWAP: the running volume-weighted average
+fill price. `avgFillPrice`, `tradingFee`, and `realizedPnl` are null when
+the sequencer omits them, including `avgFillPrice` before any fill. A
+positive `tradingFee` is a fee paid. A negative `tradingFee` is a maker
+rebate. Print the decimal strings as received.
 
 ### PositionUpdate
 

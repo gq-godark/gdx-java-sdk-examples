@@ -265,9 +265,16 @@ strings with `Decimals.normalizeDecimal` against each instrument's
 
 Record fields include `orderId`, `symbolId`, `side`, `status`, `updateType`,
 `price`, `quantity`, `filledQty`, `remainingQty`, `cumFill`, `cancelReason`,
-`rejectReason`, `correlationId`, `timestamp`. Stringly-typed decimals
-preserve precision; status/lifecycle fields use the protobuf enums under
-`gdx.common.v1.Types`.
+`rejectReason`, `correlationId`, `timestamp`, `avgFillPrice`, `tradingFee`,
+and `realizedPnl`. Stringly-typed decimals preserve precision; status/lifecycle
+fields use the protobuf enums under `gdx.common.v1.Types`.
+
+`price` is the submitted limit price (the working limit on the order).
+`avgFillPrice` is the execution VWAP: the running volume-weighted average
+fill price. `avgFillPrice`, `tradingFee`, and `realizedPnl` are null when
+the sequencer omits them, including `avgFillPrice` before any fill. A
+positive `tradingFee` is a fee paid. A negative `tradingFee` is a maker
+rebate. Print the decimal strings as received.
 
 ### PositionUpdate
 

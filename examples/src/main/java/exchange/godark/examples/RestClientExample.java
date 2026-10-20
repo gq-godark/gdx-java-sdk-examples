@@ -14,7 +14,7 @@ import godark.Types;
  *   ./gradlew -p examples runRestClientExample
  * </pre>
  *
- * <p>Environment: GODARK_API_KEY_ID, GODARK_API_SECRET, GODARK_PASSPHRASE; GODARK_ACCOUNT for
+ * <p>Environment: GODARK_API_KEY_ID, GODARK_PRIVATE_KEY, GODARK_PASSPHRASE; GODARK_ACCOUNT for
  * encrypted reads (localnet defaults to 4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM); optional
  * GODARK_REST_URL.
  */
@@ -24,16 +24,13 @@ public final class RestClientExample {
 
   public static void main(String[] args) throws Exception {
     String apiKeyId = ExamplesEnv.first("GODARK_API_KEY_ID", "GDX_API_KEY_ID");
-    String apiSecret = ExamplesEnv.first("GODARK_API_SECRET", "GDX_API_SECRET");
-    String passphrase = ExamplesEnv.first("GODARK_PASSPHRASE", "GDX_PASSPHRASE");
+    String apiSecret = ExamplesEnv.first("GODARK_PRIVATE_KEY", "GDX_PRIVATE_KEY");
     if (apiKeyId == null
         || apiKeyId.isBlank()
         || apiSecret == null
-        || apiSecret.isBlank()
-        || passphrase == null
-        || passphrase.isBlank()) {
+        || apiSecret.isBlank()) {
       System.err.println(
-          "Missing credentials: set GODARK_API_KEY_ID, GODARK_API_SECRET and GODARK_PASSPHRASE.");
+          "Missing credentials: set GODARK_API_KEY_ID and GODARK_PRIVATE_KEY.");
       System.exit(1);
       return;
     }
@@ -48,8 +45,7 @@ public final class RestClientExample {
     GodarkRestClient.Builder builder =
         GodarkRestClient.builder()
             .apiKeyId(apiKeyId)
-            .apiSecret(apiSecret)
-            .passphrase(passphrase);
+            .privateKey(apiSecret);
     String configuredAccount = ExamplesEnv.first("GODARK_ACCOUNT", "GDX_ACCOUNT");
     if (configuredAccount == null || configuredAccount.isBlank()) {
       String host = httpBase == null ? "" : httpBase.toLowerCase();

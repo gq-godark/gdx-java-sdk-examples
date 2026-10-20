@@ -74,21 +74,18 @@ public final class FullTraderExample {
       b.apiKey(legacyKey);
     } else {
       String apiKeyId = ExamplesEnv.first("GODARK_API_KEY_ID", "GDX_API_KEY_ID");
-      String apiSecret = ExamplesEnv.first("GODARK_API_SECRET", "GDX_API_SECRET");
-      String passphrase = ExamplesEnv.first("GODARK_PASSPHRASE", "GDX_PASSPHRASE");
+      String apiSecret = ExamplesEnv.first("GODARK_PRIVATE_KEY", "GDX_PRIVATE_KEY");
       if (apiKeyId == null
           || apiKeyId.isBlank()
           || apiSecret == null
-          || apiSecret.isBlank()
-          || passphrase == null
-          || passphrase.isBlank()) {
+          || apiSecret.isBlank()) {
         System.err.println(
-            "Missing GODARK_API_KEY_ID / GODARK_API_SECRET / GODARK_PASSPHRASE "
+            "Missing GODARK_API_KEY_ID / GODARK_PRIVATE_KEY "
                 + "or legacy GODARK_API_KEY for localnet.");
         System.exit(1);
         return;
       }
-      b.apiKeyId(apiKeyId).apiSecret(apiSecret).passphrase(passphrase);
+      b.apiKeyId(apiKeyId).privateKey(apiSecret);
     }
     if (baseOverride != null && !baseOverride.isBlank()) {
       b.baseUrl(baseOverride);

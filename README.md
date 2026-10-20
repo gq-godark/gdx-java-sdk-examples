@@ -79,7 +79,7 @@ GODARK_ACCOUNT=4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM
 GDX_HPKE_STATIC_PUBLIC_KEY=1d61f116451fdfda1aa4aaf50b7200c3b362d0445bfa2d7ef1f80b3b8881a533
 ```
 
-Protected REST is Ed25519-signed (`API-Key`, `API-Signature`, `API-Timestamp`, `API-Signature`). There is no `POST /api/v1/auth/token`. Copy `VITE_GDX_HPKE_STATIC_PUBKEY` from `gdx-web/.env.localnet` if your pin differs. WebSocket login signs `GET /ws/v1`.
+Protected REST is Ed25519-signed (`API-Key`, `API-Timestamp`, and `API-Signature`). There is no `POST /api/v1/auth/token`. Copy `VITE_GDX_HPKE_STATIC_PUBKEY` from `gdx-web/.env.localnet` if your pin differs. WebSocket login signs `GET /ws/v1`.
 
 ## Install
 

@@ -6,7 +6,8 @@ import godark.GodarkRestClient;
 import godark.Types;
 
 /**
- * Minimal GodarkRestClient demo — public market-data GETs, HMAC-signed REST, and account snapshots.
+ * Minimal GodarkRestClient demo — public market-data GETs, Ed25519-signed REST, and account
+ * snapshots.
  *
  * <p>For encrypted place/modify/cancel over REST, see the REST trader sample in the SDK.
  *
@@ -14,7 +15,7 @@ import godark.Types;
  *   ./gradlew -p examples runRestClientExample
  * </pre>
  *
- * <p>Environment: GODARK_API_KEY_ID, GODARK_PRIVATE_KEY, GODARK_PASSPHRASE; GODARK_ACCOUNT for
+ * <p>Environment: GODARK_API_KEY_ID, GODARK_PRIVATE_KEY or GODARK_PRIVATE_KEY_PATH; GODARK_ACCOUNT for
  * encrypted reads (localnet defaults to 4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM); optional
  * GODARK_REST_URL.
  */
@@ -24,13 +25,14 @@ public final class RestClientExample {
 
   public static void main(String[] args) throws Exception {
     String apiKeyId = ExamplesEnv.first("GODARK_API_KEY_ID", "GDX_API_KEY_ID");
-    String apiSecret = ExamplesEnv.first("GODARK_PRIVATE_KEY", "GDX_PRIVATE_KEY");
+    String privateKey = ExamplesEnv.privateKey();
     if (apiKeyId == null
         || apiKeyId.isBlank()
-        || apiSecret == null
-        || apiSecret.isBlank()) {
+        || privateKey == null
+        || privateKey.isBlank()) {
       System.err.println(
-          "Missing credentials: set GODARK_API_KEY_ID and GODARK_PRIVATE_KEY.");
+          "Missing credentials: set GODARK_API_KEY_ID and GODARK_PRIVATE_KEY "
+              + "(or GODARK_PRIVATE_KEY_PATH).");
       System.exit(1);
       return;
     }
@@ -45,7 +47,7 @@ public final class RestClientExample {
     GodarkRestClient.Builder builder =
         GodarkRestClient.builder()
             .apiKeyId(apiKeyId)
-            .privateKey(apiSecret);
+            .privateKey(privateKey);
     String configuredAccount = ExamplesEnv.first("GODARK_ACCOUNT", "GDX_ACCOUNT");
     if (configuredAccount == null || configuredAccount.isBlank()) {
       String host = httpBase == null ? "" : httpBase.toLowerCase();
@@ -71,20 +73,23 @@ public final class RestClientExample {
       System.out.printf(
           "volume: total_24h=%s symbols=%d%n", vol.path("total_volume_24h").asText("?"), symCount);
 
-      System.out.println("connecting (HMAC-signed REST)...");
+      System.out.println("connecting (Ed25519-signed REST)...");
       client.connect();
       System.out.printf("identity account=%s%n", client.account().orElse("?"));
 
       Types.PositionsSnapshot positions = client.getPositions();
       Types.OpenOrdersSnapshot open = client.getOpenOrders();
-      Types.AccountMarginUpdate account = client.getAccount();
+      Types.AccountSummaryUpdate account = client.getAccount();
       System.out.printf("positions: %d rows%n", positions.rows().size());
       System.out.printf("open_orders: %d rows%n", open.rows().size());
-      String collateral = "?";
-      if (account.summary() != null) {
-        collateral = account.summary().totalCollateral();
+      Types.AccountSummary summary = account.summary();
+      if (summary == null) {
+        System.out.println("account summary unknown (not yet computed)");
+      } else {
+        System.out.printf(
+            "account equity=%s available=%s withdrawable=%s as_of_tx=%d%n",
+            summary.equity(), summary.available(), summary.withdrawable(), account.asOfTx());
       }
-      System.out.printf("account total_collateral=%s%n", collateral);
 
       System.out.println("REST reads succeeded.");
       System.out.println("For REST trading (place/modify/cancel), see the SDK REST trader.");

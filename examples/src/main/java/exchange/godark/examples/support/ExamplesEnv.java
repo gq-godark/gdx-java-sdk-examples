@@ -14,6 +14,15 @@ public final class ExamplesEnv {
     return Dotenv.getFirst(keys);
   }
 
+  /**
+   * Ed25519 PKCS#8 PEM text or a PEM file path. The SDK {@code privateKey(...)} builder reads a
+   * value without {@code BEGIN} as a path.
+   */
+  public static String privateKey() {
+    return first(
+        "GODARK_PRIVATE_KEY", "GDX_PRIVATE_KEY", "GODARK_PRIVATE_KEY_PATH", "GDX_PRIVATE_KEY_PATH");
+  }
+
   public static String firstOrDefault(String defaultValue, String... keys) {
     return Dotenv.getFirstOrDefault(defaultValue, keys);
   }

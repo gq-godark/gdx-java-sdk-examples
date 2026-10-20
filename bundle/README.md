@@ -31,17 +31,17 @@ The Gradle wrapper (`./gradlew`) bootstraps Gradle for the examples project.
 2. Create an account using email sign-up.
 3. Fund your testnet account using the faucet: `https://faucet.godark-dex.com`
 4. In the frontend, go to **Settings → API Key Management** and click **Create API Key**.
-5. Use the generated key ID and secret for your local `.env`.
+5. Save the key ID and the Ed25519 private key (PKCS#8 PEM) for your local `.env`.
 
 ## 3) Configure environment
 
 Copy the bundle-root `.env.example` to `.env` and set:
 
 - `GODARK_API_KEY_ID`
-- `GODARK_PRIVATE_KEY`
-- `GODARK_PRIVATE_KEY`
+- `GODARK_PRIVATE_KEY_PATH` (path to the PEM file), or `GODARK_PRIVATE_KEY` with the PEM on one
+  line and literal `\n` escapes. A `.env` line cannot hold a multi-line PEM.
 
-Public testnet needs only the three credential keys above for hosted testnet; localnet/devnet also require `GDX_HPKE_STATIC_PUBLIC_KEY`.
+Hosted testnet needs only these credentials; localnet and custom edges also require `GDX_HPKE_STATIC_PUBLIC_KEY`.
 
 Optional:
 
@@ -92,10 +92,12 @@ import java.util.Optional;
 public class MyBot {
   public static void main(String[] args) throws GodarkException {
     String kid = System.getenv("GODARK_API_KEY_ID");
-    String sec = System.getenv("GODARK_PRIVATE_KEY");
-    String pass = System.getenv("GODARK_PRIVATE_KEY");
-    if (kid == null || sec == null || pass == null) {
-      System.err.println("Set GODARK_API_KEY_ID, GODARK_PRIVATE_KEY and GODARK_PRIVATE_KEY");
+    // PEM text or a path to the PEM file.
+    String key =
+        Optional.ofNullable(System.getenv("GODARK_PRIVATE_KEY"))
+            .orElse(System.getenv("GODARK_PRIVATE_KEY_PATH"));
+    if (kid == null || key == null) {
+      System.err.println("Set GODARK_API_KEY_ID and GODARK_PRIVATE_KEY (or GODARK_PRIVATE_KEY_PATH)");
       System.exit(1);
     }
     String base =
@@ -107,8 +109,8 @@ public class MyBot {
         GodarkClient.builder()
             .baseUrl(base)
             .apiKeyId(kid)
-            .privateKey(sec)
-                        .build()) {
+            .privateKey(key)
+            .build()) {
       client.connect();
       client.subscribe("orders", "positions");
       Types.OrderAck ack =

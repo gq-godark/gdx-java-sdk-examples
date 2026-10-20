@@ -57,16 +57,17 @@ The **bundled Gradle examples** read credentials from the bundle-root
 
 For your **own JVM process** (a bot, a service), you normally pass credentials
 from `System.getenv`, flags, or your config layer. Alternatively, if you omit
-`apiKeyId` / `apiSecret` / `apiKey` on `GodarkClient.Builder`, the SDK uses
+`apiKeyId` / `privateKey` on `GodarkClient.Builder`, the SDK uses
 `godark.EnvFiles`: it reads the **process environment first**, then a single
 `.env` file in the JVM **working directory** (`user.dir`) — not the same
 multi-path merge as the bundled examples' `Dotenv`.
 
 Typical variables:
 
-- `GODARK_API_KEY_ID` (required for id/secret auth)
-- `GODARK_PRIVATE_KEY` (required)
-- `GODARK_PRIVATE_KEY` (required for API key-pair auth)
+- `GODARK_API_KEY_ID` (required) — `gdk_` plus 32 hex digits
+- `GODARK_PRIVATE_KEY` or `GODARK_PRIVATE_KEY_PATH` (required) — the Ed25519 PKCS#8 PEM, or a
+  path to the PEM file. A `.env` line holds one line only: use the path, or write the PEM on one
+  line with literal `\n` escapes. There is no passphrase and no HMAC secret.
 - `GDX_HPKE_STATIC_PUBLIC_KEY` (required for localnet/custom encrypted WebSocket trading) — 64 hex chars; aliases `GDX_HPKE_STATIC_PUBKEY`, `GODARK_HPKE_STATIC_PUBLIC_KEY`, `VITE_GDX_HPKE_STATIC_PUBKEY`
 - `GODARK_ACCOUNT` (optional) — base58 fallback for custom edges that omit `account` from auth
 - `GODARK_EDGE_URL` (optional host origin; client appends `/ws/v1`)
@@ -100,7 +101,7 @@ TransportConfig transport =
 ## GodarkClient API
 
 **Package:** `godark` (`GodarkClient` is a concrete class; construct with
-`GodarkClient.builder()` or legacy `new GodarkClient(apiKey)` for opaque keys.)
+`GodarkClient.builder()`.)
 
 ### Core lifecycle
 
@@ -123,6 +124,20 @@ TransportConfig transport =
 `side`, `orderType`, and `timeInForce` are **strings** at the command boundary
 (for example `"SELL"`, `"LIMIT"`, `"GTC"`). Stream updates use protobuf enums on
 the wire (see **Enums**).
+
+A client-order id (last `placeOrder` argument) is 1-64 characters of `[A-Za-z0-9_-]`; pass
+`null` to omit it. A repeated live id returns the original order. If a place times out, the
+connection drops, or REST returns HTTP 408 / 500 / 502 / 503 / 504, the SDK reads Get Order by
+that id. A found row (including a fired `TRIGGERED` stop) is the placed order. A `REJECTED` row
+throws `OrderRejectedException` with the catalog name. `ORDER_NOT_FOUND` throws
+`PlaceUnconfirmedException` (safe to retry). Anything else throws `UnknownOutcomeException`
+(do not retry blindly). `massQuote`, `batchModify`, and `batchCancel` throw
+`OrderRejectedException` on a whole-request reject.
+
+`GodarkRestClient.getAccount()` returns `Types.AccountSummaryUpdate`. Its `summary`
+(`Types.AccountSummary`: `cashBalance`, `unrealizedPnl`, `equity`, `positionMargin`,
+`orderMargin`, `initialMargin`, `maintenanceMargin`, `available`, `withdrawable`,
+`pendingWithdrawals`, `realizedPnl`) is null when the totals are not known yet.
 
 ### Streams
 

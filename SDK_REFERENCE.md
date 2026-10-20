@@ -62,16 +62,17 @@ they do **not** read `System.getenv` for those keys.
 
 For your **own JVM process** (a bot, a service), you normally pass credentials
 from `System.getenv`, flags, or your config layer. Alternatively, if you omit
-`apiKeyId` / `apiSecret` / `apiKey` on `GodarkClient.Builder`, the SDK uses
+`apiKeyId` / `privateKey` on `GodarkClient.Builder`, the SDK uses
 `godark.EnvFiles`: it reads the **process environment first**, then a single
 `.env` file in the JVM **working directory** (`user.dir`) — not the same
 multi-path merge as the bundled examples' `Dotenv`.
 
 Typical variables:
 
-- `GODARK_API_KEY_ID` (required for id/secret auth)
-- `GODARK_PRIVATE_KEY` (required)
-- `GODARK_PRIVATE_KEY` (required for API key-pair auth)
+- `GODARK_API_KEY_ID` (required) — `gdk_` plus 32 hex digits
+- `GODARK_PRIVATE_KEY` or `GODARK_PRIVATE_KEY_PATH` (required) — the Ed25519 PKCS#8 PEM, or a
+  path to the PEM file. A `.env` line holds one line only: use the path, or write the PEM on one
+  line with literal `\n` escapes. There is no passphrase and no HMAC secret.
 - `GDX_HPKE_STATIC_PUBLIC_KEY` (required for localnet/custom encrypted WebSocket trading) — 64 hex chars; aliases `GDX_HPKE_STATIC_PUBKEY`, `GODARK_HPKE_STATIC_PUBLIC_KEY`, `VITE_GDX_HPKE_STATIC_PUBKEY`
 - `GODARK_ACCOUNT` (optional) — base58 fallback for custom edges that omit `account` from auth
 - `GODARK_EDGE_URL` (optional host origin; client appends `/ws/v1`)
@@ -150,7 +151,7 @@ consumer site.
 ## GodarkClient API
 
 **Package:** `godark` (`GodarkClient` is a concrete class; construct with
-`GodarkClient.builder()` or legacy `new GodarkClient(apiKey)` for opaque keys.)
+`GodarkClient.builder()`.)
 
 ### Core lifecycle
 
@@ -180,7 +181,24 @@ WebSocket login signs the API key: `api_key`, timestamp, and an
 Ed25519 signature over `{timestamp}GET/ws/v1`. `GodarkClient.connect()`
 sends that frame. It does not mint a REST access token for the socket.
 
-A non-blank client-order id is sealed inside the encrypted place. The sequencer owns the live `(account, client_order_id)` mapping. There is no `POST /orders/_register_coid`. If the place outcome is unknown, query Get Order by that client id before retrying, then cancel the returned venue order id. Disconnect does not cancel resting orders.
+A client-order id is sealed inside the encrypted place. The sequencer owns the live `(account, client_order_id)` mapping. There is no `POST /orders/_register_coid`. Disconnect does not cancel resting orders.
+
+- The id is 1-64 characters of `[A-Za-z0-9_-]`. Pass `null` to omit it. A blank or invalid value
+  throws `IllegalArgumentException` before any send.
+- A repeated live, filled, or cancelled id (24 h) returns the original order, not a second order.
+  After an admission reject the id is free to reuse.
+- A command timeout, a dropped connection, and REST HTTP 408 / 500 / 502 / 503 / 504 are an
+  unknown outcome. With a client id the SDK then reads Get Order by that id:
+  - a working or terminal row is the placed order (a `TRIGGERED` stop parent counts as placed;
+    `triggeredOrderId` is the child);
+  - a `REJECTED` row (order id `0`) throws `OrderRejectedException` with the catalog name;
+  - `ORDER_NOT_FOUND` (2003) throws `PlaceUnconfirmedException` (safe to retry);
+  - anything else throws `UnknownOutcomeException` (do not retry blindly).
+  Without a client id an unknown outcome throws `UnknownOutcomeException`.
+- `getOrderByClientOrderId` returns the row. `cancelOrderByClientId` cancels on that row's symbol
+  and refuses a terminal row.
+- `massQuote`, `batchModify`, and `batchCancel` throw `OrderRejectedException` on a whole-request
+  reject.
 
 ### Streams
 
@@ -274,6 +292,15 @@ fill price. `avgFillPrice`, `tradingFee`, and `realizedPnl` are null when
 the sequencer omits them, including `avgFillPrice` before any fill. A
 positive `tradingFee` is a fee paid. A negative `tradingFee` is a maker
 rebate. Print the decimal strings as received.
+
+### AccountSummaryUpdate
+
+`GodarkRestClient.getAccount()` and the plaintext WebSocket `account_update` return
+`Types.AccountSummaryUpdate`: `account`, `serverTimestamp`, `asOfTx`, and `summary`
+(`Types.AccountSummary`). The summary fields are decimal strings: `cashBalance`,
+`unrealizedPnl`, `equity`, `positionMargin`, `orderMargin`, `initialMargin`,
+`maintenanceMargin`, `available`, `withdrawable`, `pendingWithdrawals`, and `realizedPnl`.
+`summary` is null when the venue does not know the totals yet. Do not read null as zero.
 
 ### PositionUpdate
 
@@ -413,7 +440,7 @@ with your compiled classes.
 
 ```bash
 javac --release 17 -cp 'sdk/lib/*' -d out src/MyBot.java
-GODARK_API_KEY_ID=... GODARK_PRIVATE_KEY=... GODARK_PRIVATE_KEY=... java -cp "out:sdk/lib/*" com.example.MyBot
+GODARK_API_KEY_ID=gdk_... GODARK_PRIVATE_KEY_PATH=/path/to/key.pem java -cp "out:sdk/lib/*" com.example.MyBot
 ```
 
 Minimal bot (same flow as the bundled quickstart: connect, far limit sell,
@@ -430,15 +457,12 @@ public class MyBot {
 
   public static void main(String[] args) throws GodarkException {
     String kid = System.getenv("GODARK_API_KEY_ID");
-    String sec = System.getenv("GODARK_PRIVATE_KEY");
-    String pass = System.getenv("GODARK_PRIVATE_KEY");
-    if (kid == null
-        || kid.isBlank()
-        || sec == null
-        || sec.isBlank()
-        || pass == null
-        || pass.isBlank()) {
-      System.err.println("Set GODARK_API_KEY_ID, GODARK_PRIVATE_KEY and GODARK_PRIVATE_KEY");
+    // PEM text or a path to the PEM file.
+    String key =
+        Optional.ofNullable(System.getenv("GODARK_PRIVATE_KEY"))
+            .orElse(System.getenv("GODARK_PRIVATE_KEY_PATH"));
+    if (kid == null || kid.isBlank() || key == null || key.isBlank()) {
+      System.err.println("Set GODARK_API_KEY_ID and GODARK_PRIVATE_KEY (or GODARK_PRIVATE_KEY_PATH)");
       System.exit(1);
       return;
     }
@@ -448,7 +472,7 @@ public class MyBot {
             .orElse("wss://api.godark-dex.com");
 
     try (GodarkClient client =
-        GodarkClient.builder().baseUrl(base).apiKeyId(kid).privateKey(sec).passphrase(pass).build()) {
+        GodarkClient.builder().baseUrl(base).apiKeyId(kid).privateKey(key).build()) {
       client.connect();
       Types.OrderAck ack =
           client.placeOrder(

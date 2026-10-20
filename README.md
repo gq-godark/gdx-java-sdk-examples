@@ -42,7 +42,7 @@ Before running the examples, complete this setup flow:
 2. Create an account using email sign-up.
 3. Fund your testnet account using the faucet: `https://faucet.godark-dex.com`
 4. In the frontend, go to **Settings → API Key Management** and click **Create API Key**.
-5. Use the generated key ID and secret for your local `.env`.
+5. Save the key ID and the Ed25519 private key (PKCS#8 PEM) for your local `.env`.
 
 ## Configure credentials
 
@@ -54,9 +54,10 @@ cp examples/.env.example examples/.env
 
 Required:
 
-- `GODARK_API_KEY_ID`
-- `GODARK_PRIVATE_KEY`
-- `GODARK_PRIVATE_KEY` — required for API key-pair auth.
+- `GODARK_API_KEY_ID` — `gdk_` plus 32 hex digits.
+- `GODARK_PRIVATE_KEY_PATH` (path to the PEM file), or `GODARK_PRIVATE_KEY` with the PEM on one
+  line and literal `\n` escapes. A `.env` line cannot hold a multi-line PEM. There is no
+  passphrase.
 
 Optional:
 
@@ -73,11 +74,15 @@ Legacy `GDX_*` names are accepted when the matching `GODARK_*` key is unset.
 GODARK_EDGE_URL=ws://127.0.0.1:13300
 GODARK_REST_URL=http://127.0.0.1:13300
 GODARK_API_KEY_ID=gdk_...
-GODARK_PRIVATE_KEY=...
-GODARK_PRIVATE_KEY=...
+GODARK_PRIVATE_KEY_PATH=/path/to/key.pem
 GODARK_ACCOUNT=4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM
 GDX_HPKE_STATIC_PUBLIC_KEY=1d61f116451fdfda1aa4aaf50b7200c3b362d0445bfa2d7ef1f80b3b8881a533
 ```
+
+On localnet, `POST http://127.0.0.1:13304/internal/dev/api-keys` (header
+`x-internal-key`, body `{"accounts":[...]}`) returns
+`{keys:[{account, key_id, private_key}]}`; `private_key` is the PEM. Samples trade
+`BTC-USDC-PERP` (tick 0.5, lot 0.0001) and snap prices to the 0.5 tick.
 
 Protected REST is Ed25519-signed (`API-Key`, `API-Timestamp`, and `API-Signature`). There is no `POST /api/v1/auth/token`. Copy `VITE_GDX_HPKE_STATIC_PUBKEY` from `gdx-web/.env.localnet` if your pin differs. WebSocket login signs `GET /ws/v1`.
 
@@ -94,7 +99,7 @@ example project, and `.env.example` at the bundle root.
 unzip gdx-java-sdk-*.zip
 cd gdx-java-sdk-*/
 cp .env.example .env
-# fill in GODARK_API_KEY_ID, GODARK_PRIVATE_KEY, GODARK_PRIVATE_KEY
+# fill in GODARK_API_KEY_ID and GODARK_PRIVATE_KEY_PATH (or GODARK_PRIVATE_KEY)
 
 cd examples
 chmod +x gradlew    # if needed
@@ -140,18 +145,18 @@ Environment **names** only (values stay in `.env`, never in this README):
 
 | Name | Role |
 |------|------|
-| `GODARK_API_KEY_ID` | REST and WebSocket key-pair id |
-| `GODARK_PRIVATE_KEY` | Key-pair secret |
-| `GODARK_PRIVATE_KEY` | Key-pair passphrase |
+| `GODARK_API_KEY_ID` | REST and WebSocket API key id |
+| `GODARK_PRIVATE_KEY` | Ed25519 PKCS#8 PEM (one line with `\n` escapes in `.env`) |
+| `GODARK_PRIVATE_KEY_PATH` | Path to the PEM file (instead of `GODARK_PRIVATE_KEY`) |
 | `GODARK_EDGE_URL` | Optional edge origin (`GodarkClient` appends `/ws/v1`) |
 | `GODARK_REST_URL` | Optional REST origin for `GodarkRestClient` |
 | `GODARK_ACCOUNT` | Base58 account for encrypted REST. Localnet: `4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM` |
 | `GDX_HPKE_STATIC_PUBLIC_KEY` | Required for localnet/custom HPKE |
 
-**REST auth.** Each protected request is Ed25519-signed. Headers are `API-Key`
-(`gdk_` + 32 hex), `API-Signature`, `API-Timestamp` (unix milliseconds), and
-`API-Signature` (standard-base64 Ed25519). The HMAC key is the raw SHA-256
-of the API secret. The message is `{timestamp_ms}{METHOD}{path}{body}`, and
+**REST auth.** Each protected request is Ed25519-signed with the private key.
+Headers are `API-Key` (`gdk_` + 32 hex), `API-Timestamp` (unix milliseconds),
+and `API-Signature` (standard-base64 Ed25519). The message is
+`{timestamp_ms}{METHOD}{path}{body}`, and
 `path` includes the query (for example `/api/v1/orders`). Empty bodies sign as
 empty bytes. The edge allows 5 seconds of clock skew. `GET /api/v1/time`,
 `GET /api/v1/instruments`, and `GET /api/v1/rate-limits` stay unsigned.
@@ -159,9 +164,13 @@ empty bytes. The edge allows 5 seconds of clock skew. `GET /api/v1/time`,
 localnet is `4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM`. See
 `./gradlew runRestClientExample`.
 
-**WebSocket login.** `GodarkClient.connect()` signs `GET /ws/v1` with the same
-HMAC (empty body) and sends `api_key`, timestamp, and signature.
+**WebSocket login.** `GodarkClient.connect()` signs `{timestamp_ms}GET/ws/v1`
+with the same Ed25519 key and sends `api_key`, `timestamp`, and `signature`.
 The auth result includes `account`.
+
+**Account.** `getAccount()` returns `Types.AccountSummaryUpdate`. Its `summary`
+(`equity`, `available`, `withdrawable`, margins, PnL; decimal strings) is null
+when the totals are not known yet.
 
 **Subscribe.** On `/ws/v1` the channels are `orders`, `positions`, `volume`,
 `open_interest`, and `funding_rate`. An unknown name fails the subscribe
@@ -181,7 +190,7 @@ Types.OrderAck ack =
         "BTC-USDC-PERP", "SELL", "LIMIT", "0.01", "999999", "GTC", false, null, null);
 ```
 
-A non-blank client-order id is sealed inside the encrypted place. The sequencer owns the live mapping. There is no `POST /orders/_register_coid`. If the place outcome is unknown, query Get Order by that client id before retrying, then cancel the returned venue order id. Disconnect does not cancel resting orders.
+A client-order id (1-64 characters of `[A-Za-z0-9_-]`) is sealed inside the encrypted place. The sequencer owns the live mapping. There is no `POST /orders/_register_coid`. When a place times out, drops, or gets REST HTTP 408 / 5xx, the SDK reads Get Order by that client id: a found row is the order, a `REJECTED` row throws `OrderRejectedException`, `ORDER_NOT_FOUND` throws `PlaceUnconfirmedException` (safe to retry), and anything else throws `UnknownOutcomeException`. Disconnect does not cancel resting orders. See `SDK_REFERENCE.md`.
 
 **Read a position.** After `subscribe("positions")`, use
 `onPositionsSnapshot` / `pollPositionsSnapshot` (`PositionRow.size` and

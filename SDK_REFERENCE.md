@@ -12,7 +12,7 @@ standalone-bot walkthrough, JAR layout / internals, refresh discipline, and
 sourcing-from-git instructions).
 
 > Scope: the MM examples use persistent **WebSocket encrypted trading** via
-> `godark.GodarkClient`. The SDK also provides `GodarkRestClient` for HMAC-signed
+> `godark.GodarkClient`. The SDK also provides `GodarkRestClient` for Ed25519-signed
 > REST, one-shot HPKE account snapshots, and encrypted
 > place / modify / cancel operations. The bundle includes
 > `RestClientExample` for REST auth, account reads, and public market-data
@@ -34,9 +34,8 @@ public class Bot {
         GodarkClient.builder()
             .baseUrl("wss://api.godark-dex.com")
             .apiKeyId("gdk_...")
-            .apiSecret("...")
-            .passphrase("...")
-            .build()) {
+            .privateKey("...")
+                        .build()) {
       client.connect();
       Types.OrderAck ack =
           client.placeOrder(
@@ -71,8 +70,8 @@ multi-path merge as the bundled examples' `Dotenv`.
 Typical variables:
 
 - `GODARK_API_KEY_ID` (required for id/secret auth)
-- `GODARK_API_SECRET` (required)
-- `GODARK_PASSPHRASE` (required for API key-pair auth)
+- `GODARK_PRIVATE_KEY` (required)
+- `GODARK_PRIVATE_KEY` (required for API key-pair auth)
 - `GDX_HPKE_STATIC_PUBLIC_KEY` (required for localnet/custom encrypted WebSocket trading) — 64 hex chars; aliases `GDX_HPKE_STATIC_PUBKEY`, `GODARK_HPKE_STATIC_PUBLIC_KEY`, `VITE_GDX_HPKE_STATIC_PUBKEY`
 - `GODARK_ACCOUNT` (optional) — base58 fallback for custom edges that omit `account` from auth
 - `GODARK_EDGE_URL` (optional host origin; client appends `/ws/v1`)
@@ -177,8 +176,8 @@ consumer site.
 (for example `"SELL"`, `"LIMIT"`, `"GTC"`). Stream updates use protobuf enums on
 the wire (see **Enums**).
 
-WebSocket login signs the API key: `api_key`, passphrase, timestamp, and an
-HMAC-SHA256 signature over `{timestamp}GET/ws/v1`. `GodarkClient.connect()`
+WebSocket login signs the API key: `api_key`, timestamp, and an
+Ed25519 signature over `{timestamp}GET/ws/v1`. `GodarkClient.connect()`
 sends that frame. It does not mint a REST access token for the socket.
 
 A non-blank client-order id is sealed inside the encrypted place. The sequencer owns the live `(account, client_order_id)` mapping. There is no `POST /orders/_register_coid`. If the place outcome is unknown, query Get Order by that client id before retrying, then cancel the returned venue order id. Disconnect does not cancel resting orders.
@@ -414,7 +413,7 @@ with your compiled classes.
 
 ```bash
 javac --release 17 -cp 'sdk/lib/*' -d out src/MyBot.java
-GODARK_API_KEY_ID=... GODARK_API_SECRET=... GODARK_PASSPHRASE=... java -cp "out:sdk/lib/*" com.example.MyBot
+GODARK_API_KEY_ID=... GODARK_PRIVATE_KEY=... GODARK_PRIVATE_KEY=... java -cp "out:sdk/lib/*" com.example.MyBot
 ```
 
 Minimal bot (same flow as the bundled quickstart: connect, far limit sell,
@@ -431,15 +430,15 @@ public class MyBot {
 
   public static void main(String[] args) throws GodarkException {
     String kid = System.getenv("GODARK_API_KEY_ID");
-    String sec = System.getenv("GODARK_API_SECRET");
-    String pass = System.getenv("GODARK_PASSPHRASE");
+    String sec = System.getenv("GODARK_PRIVATE_KEY");
+    String pass = System.getenv("GODARK_PRIVATE_KEY");
     if (kid == null
         || kid.isBlank()
         || sec == null
         || sec.isBlank()
         || pass == null
         || pass.isBlank()) {
-      System.err.println("Set GODARK_API_KEY_ID, GODARK_API_SECRET and GODARK_PASSPHRASE");
+      System.err.println("Set GODARK_API_KEY_ID, GODARK_PRIVATE_KEY and GODARK_PRIVATE_KEY");
       System.exit(1);
       return;
     }
@@ -449,7 +448,7 @@ public class MyBot {
             .orElse("wss://api.godark-dex.com");
 
     try (GodarkClient client =
-        GodarkClient.builder().baseUrl(base).apiKeyId(kid).apiSecret(sec).passphrase(pass).build()) {
+        GodarkClient.builder().baseUrl(base).apiKeyId(kid).privateKey(sec).passphrase(pass).build()) {
       client.connect();
       Types.OrderAck ack =
           client.placeOrder(

@@ -38,8 +38,8 @@ The Gradle wrapper (`./gradlew`) bootstraps Gradle for the examples project.
 Copy the bundle-root `.env.example` to `.env` and set:
 
 - `GODARK_API_KEY_ID`
-- `GODARK_API_SECRET`
-- `GODARK_PASSPHRASE`
+- `GODARK_PRIVATE_KEY`
+- `GODARK_PRIVATE_KEY`
 
 Public testnet needs only the three credential keys above for hosted testnet; localnet/devnet also require `GDX_HPKE_STATIC_PUBLIC_KEY`.
 
@@ -92,10 +92,10 @@ import java.util.Optional;
 public class MyBot {
   public static void main(String[] args) throws GodarkException {
     String kid = System.getenv("GODARK_API_KEY_ID");
-    String sec = System.getenv("GODARK_API_SECRET");
-    String pass = System.getenv("GODARK_PASSPHRASE");
+    String sec = System.getenv("GODARK_PRIVATE_KEY");
+    String pass = System.getenv("GODARK_PRIVATE_KEY");
     if (kid == null || sec == null || pass == null) {
-      System.err.println("Set GODARK_API_KEY_ID, GODARK_API_SECRET and GODARK_PASSPHRASE");
+      System.err.println("Set GODARK_API_KEY_ID, GODARK_PRIVATE_KEY and GODARK_PRIVATE_KEY");
       System.exit(1);
     }
     String base =
@@ -107,9 +107,8 @@ public class MyBot {
         GodarkClient.builder()
             .baseUrl(base)
             .apiKeyId(kid)
-            .apiSecret(sec)
-            .passphrase(pass)
-            .build()) {
+            .privateKey(sec)
+                        .build()) {
       client.connect();
       client.subscribe("orders", "positions");
       Types.OrderAck ack =

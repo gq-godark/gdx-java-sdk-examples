@@ -3,7 +3,7 @@
 This reference describes the API surface used by the bundled examples
 shipped in this distribution. The trading examples use persistent WebSocket
 encrypted trading via `godark.GodarkClient`. The SDK also provides
-`GodarkRestClient` for HMAC-signed REST, one-shot HPKE account snapshots,
+`GodarkRestClient` for Ed25519-signed REST, one-shot HPKE account snapshots,
 and encrypted trading operations including leverage updates. Current core has
 no REST leverage read; use authenticated WebSocket leverage-settings pushes.
 The bundle includes
@@ -27,9 +27,8 @@ public class Bot {
         GodarkClient.builder()
             .baseUrl("wss://api.godark-dex.com")
             .apiKeyId("gdk_...")
-            .apiSecret("...")
-            .passphrase("...")
-            .build()) {
+            .privateKey("...")
+                        .build()) {
       client.connect();
       client.subscribe("orders", "positions");
       Types.OrderAck ack =
@@ -66,8 +65,8 @@ multi-path merge as the bundled examples' `Dotenv`.
 Typical variables:
 
 - `GODARK_API_KEY_ID` (required for id/secret auth)
-- `GODARK_API_SECRET` (required)
-- `GODARK_PASSPHRASE` (required for API key-pair auth)
+- `GODARK_PRIVATE_KEY` (required)
+- `GODARK_PRIVATE_KEY` (required for API key-pair auth)
 - `GDX_HPKE_STATIC_PUBLIC_KEY` (required for localnet/custom encrypted WebSocket trading) — 64 hex chars; aliases `GDX_HPKE_STATIC_PUBKEY`, `GODARK_HPKE_STATIC_PUBLIC_KEY`, `VITE_GDX_HPKE_STATIC_PUBKEY`
 - `GODARK_ACCOUNT` (optional) — base58 fallback for custom edges that omit `account` from auth
 - `GODARK_EDGE_URL` (optional host origin; client appends `/ws/v1`)
@@ -188,7 +187,7 @@ only to `MARKET` and `STOP_MARKET`. Omit it (null) to use the venue max walk
 cap (localnet 5%); typical explicit values are 50–500 bps (0.5%–5%). `PEG` is
 not post-only.
 
-Key-pair WebSocket login signs `{timestamp}GET/ws/v1` with HMAC-SHA256 and sends `api_key`, passphrase, timestamp, and signature. It does not mint or use a REST access token. A
+Key-pair WebSocket login signs `{timestamp}GET/ws/v1` with Ed25519 and sends `api_key`, timestamp, and signature. It does not mint or use a REST access token. A
 client-order id is sealed inside the encrypted place. The sequencer owns the live mapping. There is no `POST /orders/_register_coid`. Query by that id before retrying an unknown place, then cancel the venue order id. Disconnect does not cancel resting orders.
 
 ## Core Types

@@ -55,8 +55,8 @@ cp examples/.env.example examples/.env
 Required:
 
 - `GODARK_API_KEY_ID`
-- `GODARK_API_SECRET`
-- `GODARK_PASSPHRASE` — required for API key-pair auth.
+- `GODARK_PRIVATE_KEY`
+- `GODARK_PRIVATE_KEY` — required for API key-pair auth.
 
 Optional:
 
@@ -73,13 +73,13 @@ Legacy `GDX_*` names are accepted when the matching `GODARK_*` key is unset.
 GODARK_EDGE_URL=ws://127.0.0.1:13300
 GODARK_REST_URL=http://127.0.0.1:13300
 GODARK_API_KEY_ID=gdk_...
-GODARK_API_SECRET=...
-GODARK_PASSPHRASE=...
+GODARK_PRIVATE_KEY=...
+GODARK_PRIVATE_KEY=...
 GODARK_ACCOUNT=4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM
 GDX_HPKE_STATIC_PUBLIC_KEY=1d61f116451fdfda1aa4aaf50b7200c3b362d0445bfa2d7ef1f80b3b8881a533
 ```
 
-Protected REST is HMAC-signed (`API-Key`, `API-Passphrase`, `API-Timestamp`, `API-Signature`). There is no `POST /api/v1/auth/token`. Copy `VITE_GDX_HPKE_STATIC_PUBKEY` from `gdx-web/.env.localnet` if your pin differs. WebSocket login signs `GET /ws/v1`.
+Protected REST is Ed25519-signed (`API-Key`, `API-Signature`, `API-Timestamp`, `API-Signature`). There is no `POST /api/v1/auth/token`. Copy `VITE_GDX_HPKE_STATIC_PUBKEY` from `gdx-web/.env.localnet` if your pin differs. WebSocket login signs `GET /ws/v1`.
 
 ## Install
 
@@ -94,7 +94,7 @@ example project, and `.env.example` at the bundle root.
 unzip gdx-java-sdk-*.zip
 cd gdx-java-sdk-*/
 cp .env.example .env
-# fill in GODARK_API_KEY_ID, GODARK_API_SECRET, GODARK_PASSPHRASE
+# fill in GODARK_API_KEY_ID, GODARK_PRIVATE_KEY, GODARK_PRIVATE_KEY
 
 cd examples
 chmod +x gradlew    # if needed
@@ -141,16 +141,16 @@ Environment **names** only (values stay in `.env`, never in this README):
 | Name | Role |
 |------|------|
 | `GODARK_API_KEY_ID` | REST and WebSocket key-pair id |
-| `GODARK_API_SECRET` | Key-pair secret |
-| `GODARK_PASSPHRASE` | Key-pair passphrase |
+| `GODARK_PRIVATE_KEY` | Key-pair secret |
+| `GODARK_PRIVATE_KEY` | Key-pair passphrase |
 | `GODARK_EDGE_URL` | Optional edge origin (`GodarkClient` appends `/ws/v1`) |
 | `GODARK_REST_URL` | Optional REST origin for `GodarkRestClient` |
 | `GODARK_ACCOUNT` | Base58 account for encrypted REST. Localnet: `4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM` |
 | `GDX_HPKE_STATIC_PUBLIC_KEY` | Required for localnet/custom HPKE |
 
-**REST auth.** Each protected request is HMAC-signed. Headers are `API-Key`
-(`gdk_` + 32 hex), `API-Passphrase`, `API-Timestamp` (unix milliseconds), and
-`API-Signature` (standard-base64 HMAC-SHA256). The HMAC key is the raw SHA-256
+**REST auth.** Each protected request is Ed25519-signed. Headers are `API-Key`
+(`gdk_` + 32 hex), `API-Signature`, `API-Timestamp` (unix milliseconds), and
+`API-Signature` (standard-base64 Ed25519). The HMAC key is the raw SHA-256
 of the API secret. The message is `{timestamp_ms}{METHOD}{path}{body}`, and
 `path` includes the query (for example `/api/v1/orders`). Empty bodies sign as
 empty bytes. The edge allows 5 seconds of clock skew. `GET /api/v1/time`,
@@ -160,7 +160,7 @@ localnet is `4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM`. See
 `./gradlew runRestClientExample`.
 
 **WebSocket login.** `GodarkClient.connect()` signs `GET /ws/v1` with the same
-HMAC (empty body) and sends `api_key`, passphrase, timestamp, and signature.
+HMAC (empty body) and sends `api_key`, timestamp, and signature.
 The auth result includes `account`.
 
 **Subscribe.** On `/ws/v1` the channels are `orders`, `positions`, `volume`,
@@ -196,7 +196,7 @@ and account over HTTP.
 |--------|-------------|---------|
 | `Quickstart.java` | `./gradlew runQuickstart` | Connect → subscribe `orders` + `positions` → post-only LIMIT sell priced from the live mark → cancel that order |
 | `FullTraderExample.java` | `./gradlew runFullTraderExample` | Callbacks, post-only place / modify / cancel, mass-quote of its own orders |
-| `RestClientExample.java` | `./gradlew runRestClientExample` | HMAC-signed REST, positions / open orders / account reads, public funding / OI / volume |
+| `RestClientExample.java` | `./gradlew runRestClientExample` | Ed25519-signed REST, positions / open orders / account reads, public funding / OI / volume |
 
 The bundled samples place post-only **`LIMIT`** orders only.
 

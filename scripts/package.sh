@@ -31,6 +31,11 @@ if [[ ! -f "${REPO_ROOT}/sdk/UPSTREAM_REF" ]]; then
   exit 1
 fi
 PINNED_REF="$(tr -d '[:space:]' <"${REPO_ROOT}/sdk/UPSTREAM_REF")"
+shopt -s nullglob
+for sum in sdk/lib/*.jar.sha256; do
+  jar="${sum%.sha256}"
+  echo "$(tr -d '[:space:]' < "$sum")  $jar" | sha256sum -c -
+done
 if [[ -z "$PINNED_REF" ]]; then
   echo "error: sdk/UPSTREAM_REF is empty" >&2
   exit 1

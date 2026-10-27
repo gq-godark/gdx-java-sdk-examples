@@ -2,12 +2,12 @@ package exchange.godark.examples;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import exchange.godark.examples.support.ExamplesEnv;
-import godark.GodarkException;
 import godark.GodarkRestClient;
 import godark.Types;
 
 /**
- * Minimal GodarkRestClient demo — public market-data GETs, REST auth, and account snapshots.
+ * Minimal GodarkRestClient demo — public market-data GETs, Ed25519-signed REST, and account
+ * snapshots.
  *
  * <p>For encrypted place/modify/cancel over REST, see the REST trader sample in the SDK.
  *
@@ -15,7 +15,9 @@ import godark.Types;
  *   ./gradlew -p examples runRestClientExample
  * </pre>
  *
- * <p>Environment: GODARK_API_KEY_ID, GODARK_API_SECRET, GODARK_PASSPHRASE; optional GODARK_REST_URL.
+ * <p>Environment: GODARK_API_KEY_ID, GODARK_PRIVATE_KEY or GODARK_PRIVATE_KEY_PATH; GODARK_ACCOUNT for
+ * encrypted reads (localnet defaults to 4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM); optional
+ * GODARK_REST_URL.
  */
 public final class RestClientExample {
 
@@ -23,34 +25,41 @@ public final class RestClientExample {
 
   public static void main(String[] args) throws Exception {
     String apiKeyId = ExamplesEnv.first("GODARK_API_KEY_ID", "GDX_API_KEY_ID");
-    String apiSecret = ExamplesEnv.first("GODARK_API_SECRET", "GDX_API_SECRET");
-    String passphrase = ExamplesEnv.first("GODARK_PASSPHRASE", "GDX_PASSPHRASE");
+    String privateKey = ExamplesEnv.privateKey();
     if (apiKeyId == null
         || apiKeyId.isBlank()
-        || apiSecret == null
-        || apiSecret.isBlank()
-        || passphrase == null
-        || passphrase.isBlank()) {
+        || privateKey == null
+        || privateKey.isBlank()) {
       System.err.println(
-          "Missing credentials: set GODARK_API_KEY_ID, GODARK_API_SECRET and GODARK_PASSPHRASE.");
+          "Missing credentials: set GODARK_API_KEY_ID and GODARK_PRIVATE_KEY "
+              + "(or GODARK_PRIVATE_KEY_PATH).");
       System.exit(1);
       return;
     }
 
-    GodarkRestClient.Builder builder =
-        GodarkRestClient.builder()
-            .apiKeyId(apiKeyId)
-            .apiSecret(apiSecret)
-            .passphrase(passphrase);
-    String configuredAccount = ExamplesEnv.first("GODARK_ACCOUNT", "GDX_ACCOUNT");
-    if (configuredAccount != null && !configuredAccount.isBlank()) {
-      builder.account(configuredAccount);
-    }
     String restBase =
         ExamplesEnv.first(
             "GODARK_REST_URL", "GDX_REST_URL", "GODARK_EDGE_URL", "GDX_EDGE_URL");
-    if (restBase != null && !restBase.isBlank()) {
-      builder.restBaseUrl(exchange.godark.examples.support.LiveMark.httpOrigin(restBase));
+    String httpBase =
+        restBase != null && !restBase.isBlank()
+            ? exchange.godark.examples.support.LiveMark.httpOrigin(restBase)
+            : null;
+    GodarkRestClient.Builder builder =
+        GodarkRestClient.builder()
+            .apiKeyId(apiKeyId)
+            .privateKey(privateKey);
+    String configuredAccount = ExamplesEnv.first("GODARK_ACCOUNT", "GDX_ACCOUNT");
+    if (configuredAccount == null || configuredAccount.isBlank()) {
+      String host = httpBase == null ? "" : httpBase.toLowerCase();
+      if (host.contains("127.0.0.1") || host.contains("localhost")) {
+        configuredAccount = "4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM";
+      }
+    }
+    if (configuredAccount != null && !configuredAccount.isBlank()) {
+      builder.account(configuredAccount);
+    }
+    if (httpBase != null) {
+      builder.restBaseUrl(httpBase);
     }
 
     try (GodarkRestClient client = builder.build()) {
@@ -64,22 +73,23 @@ public final class RestClientExample {
       System.out.printf(
           "volume: total_24h=%s symbols=%d%n", vol.path("total_volume_24h").asText("?"), symCount);
 
-      System.out.println("connecting (REST auth/token)...");
+      System.out.println("connecting (Ed25519-signed REST)...");
       client.connect();
-      System.out.printf(
-          "identity account=%s scope=%s%n",
-          client.account().orElse("?"), client.tokenScope().orElse(""));
+      System.out.printf("identity account=%s%n", client.account().orElse("?"));
 
       Types.PositionsSnapshot positions = client.getPositions();
       Types.OpenOrdersSnapshot open = client.getOpenOrders();
-      Types.AccountMarginUpdate account = client.getAccount();
+      Types.AccountSummaryUpdate account = client.getAccount();
       System.out.printf("positions: %d rows%n", positions.rows().size());
       System.out.printf("open_orders: %d rows%n", open.rows().size());
-      String collateral = "?";
-      if (account.summary() != null) {
-        collateral = account.summary().totalCollateral();
+      Types.AccountSummary summary = account.summary();
+      if (summary == null) {
+        System.out.println("account summary unknown (not yet computed)");
+      } else {
+        System.out.printf(
+            "account equity=%s available=%s withdrawable=%s as_of_tx=%d%n",
+            summary.equity(), summary.available(), summary.withdrawable(), account.asOfTx());
       }
-      System.out.printf("account total_collateral=%s%n", collateral);
 
       System.out.println("REST reads succeeded.");
       System.out.println("For REST trading (place/modify/cancel), see the SDK REST trader.");

@@ -170,18 +170,15 @@ public final class SampleOrders {
 
   private static GodarkRestClient rest(String edgeOrRest) {
     String apiKeyId = ExamplesEnv.first("GODARK_API_KEY_ID", "GDX_API_KEY_ID");
-    String apiSecret = ExamplesEnv.first("GODARK_API_SECRET", "GDX_API_SECRET");
-    String passphrase = ExamplesEnv.first("GODARK_PASSPHRASE", "GDX_PASSPHRASE");
+    String privateKey = ExamplesEnv.privateKey();
     if (apiKeyId == null
         || apiKeyId.isBlank()
-        || apiSecret == null
-        || apiSecret.isBlank()
-        || passphrase == null
-        || passphrase.isBlank()) {
+        || privateKey == null
+        || privateKey.isBlank()) {
       throw new IllegalStateException("missing API credentials for account check");
     }
     GodarkRestClient.Builder builder =
-        GodarkRestClient.builder().apiKeyId(apiKeyId).apiSecret(apiSecret).passphrase(passphrase);
+        GodarkRestClient.builder().apiKeyId(apiKeyId).privateKey(privateKey);
     String account = ExamplesEnv.first("GODARK_ACCOUNT", "GDX_ACCOUNT");
     if (account != null && !account.isBlank()) {
       builder.account(account);

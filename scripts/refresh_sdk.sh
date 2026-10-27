@@ -58,6 +58,7 @@ fi
 mkdir -p "$DEST_SDK/lib" "$DEST_SDK/shared"
 rm -f "$DEST_SDK/lib"/godark-*-all.jar
 cp "$JAR" "$DEST_SDK/lib/"
+sha256sum "$DEST_SDK/lib/$(basename "$JAR")" | cut -d' ' -f1 > "$DEST_SDK/lib/$(basename "$JAR").sha256"
 cp "$SRC/shared/symbols.json" "$DEST_SDK/shared/symbols.json"
 
 if [[ -n "$UPSTREAM_TAG" ]]; then

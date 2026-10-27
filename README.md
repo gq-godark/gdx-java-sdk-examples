@@ -135,6 +135,48 @@ List available tasks:
 ./gradlew tasks --group=examples
 ```
 
+### In your own project (Maven or Gradle)
+
+The SDK is also on the GoDark Maven repository. No token is necessary. The
+repository serves the jar, the shaded `-all` jar, the sources, and the javadoc.
+Coordinates: `exchange.godark:godark`.
+
+Gradle (`build.gradle.kts`):
+
+```kotlin
+repositories {
+    mavenCentral()
+    maven { url = uri("https://gitlab.prod-env.goquant.io/api/v4/projects/8/packages/maven") }
+}
+
+dependencies {
+    implementation("exchange.godark:godark:0.2.0")
+}
+```
+
+Maven (`pom.xml`):
+
+```xml
+<repositories>
+  <repository>
+    <id>godark</id>
+    <url>https://gitlab.prod-env.goquant.io/api/v4/projects/8/packages/maven</url>
+  </repository>
+</repositories>
+
+<dependencies>
+  <dependency>
+    <groupId>exchange.godark</groupId>
+    <artifactId>godark</artifactId>
+    <version>0.2.0</version>
+  </dependency>
+</dependencies>
+```
+
+The registry version can be older than the jar in `sdk/lib/`. The examples in
+this repository build against `sdk/lib/`. Available versions are in
+`https://gitlab.prod-env.goquant.io/api/v4/projects/8/packages/maven/exchange/godark/godark/maven-metadata.xml`.
+
 ## Follow the current SDK
 
 Pin: `sdk/UPSTREAM_REF`. Prices and sizes are **decimal strings**. Pass

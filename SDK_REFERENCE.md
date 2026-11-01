@@ -208,7 +208,8 @@ A client-order id is sealed inside the encrypted place. The sequencer owns the l
 | `subscribe` | `void subscribe() throws GodarkException` | Subscribe to `orders` and `positions` |
 | `unsubscribe` | `void unsubscribe(String... channels) throws GodarkException` | Unsubscribe |
 | `pollOrderUpdate` | `Optional<OrderUpdate> pollOrderUpdate(long millis) throws InterruptedException` | Blocking poll from order queue |
-| `pollPositionUpdate` | `Optional<PositionUpdate> pollPositionUpdate(long millis) throws InterruptedException` | Blocking poll from position queue |
+| `pollPositionsSnapshot` | `Optional<PositionsSnapshot> pollPositionsSnapshot(long millis) throws InterruptedException` | Blocking poll from positions snapshot queue |
+| `pollTpslUpdate` | `Optional<TpslUpdate> pollTpslUpdate(long millis) throws InterruptedException` | TP/SL lifecycle pushes |
 
 Additional `poll*` methods exist for every other sequencer push type (see
 **Callbacks**).
@@ -217,6 +218,7 @@ Additional `poll*` methods exist for every other sequencer push type (see
 
 ```java
 client.onOrderUpdate(u -> { });
+client.onTpslUpdate(u -> { });
 client.onPositionsSnapshot(s -> { });
 client.onReconnect(() -> { });
 client.onError(e -> { });
@@ -299,15 +301,6 @@ rebate. Print the decimal strings as received.
 `unrealizedPnl`, `equity`, `positionMargin`, `orderMargin`, `initialMargin`,
 `maintenanceMargin`, `available`, `withdrawable`, `pendingWithdrawals`, and `realizedPnl`.
 `summary` is null when the venue does not know the totals yet. Do not read null as zero.
-
-### PositionUpdate
-
-Per-fill delta. Use this stream to drive incremental P&L / position accounting
-between `PositionsSnapshot` refreshes.
-
-Record fields include `account`, `symbolId`, `side`, `updateType`, `size`,
-`entryPrice`, `previousSize`, `fillPrice`, `fillQty`, `correlationId`,
-`timestamp`.
 
 ### PositionRow / PositionsSnapshot
 

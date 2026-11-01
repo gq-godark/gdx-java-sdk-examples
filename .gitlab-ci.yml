@@ -1,0 +1,14 @@
+# Check the vendored jar and compile the examples against it.
+
+default:
+  tags: [sdk]
+  image: eclipse-temurin:17
+  interruptible: true
+
+stages: [check]
+
+examples:
+  stage: check
+  script:
+    - test "$(sha256sum sdk/lib/godark-0.2.0-all.jar | cut -d' ' -f1)" = "$(cat sdk/lib/godark-0.2.0-all.jar.sha256)"
+    - cd examples && ./gradlew --no-daemon build

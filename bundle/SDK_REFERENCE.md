@@ -156,23 +156,22 @@ Additional `poll*` methods exist for every other sequencer push type (see
 
 ```java
 client.onOrderUpdate(u -> { });
-client.onPositionUpdate(u -> { });
+client.onPositionsSnapshot(s -> { });
 client.onReconnect(() -> { });
 client.onError(e -> { });
 ```
 
 Each `on*` registrar appends a listener; multiple subscribers are allowed.
 
-Sequencer pushes beyond orders and positions use the same pattern — each has an
+Sequencer pushes beyond orders use the same pattern — each has an
 `on*` registrar **and** a matching `poll*` method on a bounded queue:
 
 ```java
 client.onPositionsSnapshot(s -> { });
 client.onSystemHealth(h -> { });
 client.onBalanceUpdate(b -> { });
-client.onMarginAlert(a -> { });
+client.onAccountSummary(a -> { });
 client.onFundingRateUpdate(f -> { });
-client.onSettlementUpdate(s -> { });
 ```
 
 | Push | Field highlights | Typical use |
@@ -180,9 +179,8 @@ client.onSettlementUpdate(s -> { });
 | `PositionsSnapshot` | `rows()` (`PositionRow` with `symbolId`, `side`, `size`, `entryPrice`, `markPrice`, …), `source`, `serverTimestamp` | Hydrate open positions on connect; periodic refresh |
 | `SystemHealthUpdate` | `componentId`, `state`, `serving`, `cause`, `updatedAtNanos`, `sequence`, `schemaVersion` | Component health |
 | `BalanceUpdate` | `shieldedBalanceRaw` | Wallet / equity after fills or settlement |
-| `MarginAlert` | `owner`, `symbolId`, `tier`, `marginRatioBps`, `markPrice`, `liquidationPrice`, `recovered` | Margin banner per owner and symbol |
+| `AccountSummaryUpdate` | `account`, `serverTimestamp`, `summary` (`AccountSummary` or null), `asOfTx` | Account totals; a null summary means they are not known yet |
 | `FundingRateUpdate` | `symbolId`, `fundingRate`, `lastFundingRate`, `timestamp` | Funding ticker / metadata |
-| `SettlementUpdate` | `batchId`, `status`, `txSignature`, `affectedUserUuids` | Batch reconciliation |
 
 Each stream uses a single bounded queue per type (default capacity from
 `GodarkClient.Builder.streamBufferSize`, typically **256**). When a queue is
@@ -244,7 +242,7 @@ fields.
 
 Protobuf enums used on streams and acks live under **`gdx.common.v1.Types`**
 inside the JAR (for example `Side`, `OrderStatus`, `OrderUpdateType`,
-`PositionUpdateType`, `CancelReason`). Command parameters still use **string**
+`CancelReason`). Command parameters still use **string**
 labels as in **Trading commands**.
 
 Commonly used wire values include:

@@ -98,13 +98,6 @@ public final class FullTraderExample {
           }
           orderEvents.addLast(u);
         });
-    client.onPositionUpdate(
-        u -> {
-          counts.merge("position_update", 1, Integer::sum);
-          System.out.printf(
-              "POS    side=%s  size=%s  entry=%s%n",
-              u.side(), u.size(), u.entryPrice());
-        });
     client.onPositionsSnapshot(
         s -> {
           counts.merge("positions_snapshot", 1, Integer::sum);
@@ -130,12 +123,14 @@ public final class FullTraderExample {
           counts.merge("balance_update", 1, Integer::sum);
           System.out.printf("BAL    shielded_raw=%d%n", bal.shieldedBalanceRaw());
         });
-    client.onMarginAlert(
+    client.onAccountSummary(
         a -> {
-          counts.merge("margin_alert", 1, Integer::sum);
-          System.out.printf(
-              "MARGIN symbol=%d  tier=%d  ratio_bps=%d%n",
-              a.symbolId(), a.tier(), a.marginRatioBps());
+          counts.merge("account_summary", 1, Integer::sum);
+          if (a.summary() != null) {
+            System.out.printf(
+                "ACCOUNT equity=%s  available=%s%n",
+                a.summary().equity(), a.summary().available());
+          }
         });
     client.onFundingRateUpdate(
         fu -> {
@@ -143,11 +138,6 @@ public final class FullTraderExample {
           System.out.printf(
               "FUND   symbol=%d  rate=%s  last=%s%n",
               fu.symbolId(), fu.fundingRate(), fu.lastFundingRate());
-        });
-    client.onSettlementUpdate(
-        su -> {
-          counts.merge("settlement", 1, Integer::sum);
-          System.out.printf("SETTLE batch=%d  status=%s%n", su.batchId(), su.status());
         });
     client.onLeverageSettings(
         ls -> {

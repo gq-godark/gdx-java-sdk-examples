@@ -46,7 +46,7 @@ Hosted testnet needs only these credentials; localnet and custom edges also requ
 Optional:
 
 - `GODARK_EDGE_URL` — override the edge URL.
-- `GDX_HPKE_STATIC_PUBLIC_KEY` — override the sequencer HPKE pin (**not required for testnet**). Aliases: `GDX_HPKE_STATIC_PUBKEY`, `GODARK_HPKE_STATIC_PUBLIC_KEY`, `VITE_GDX_HPKE_STATIC_PUBKEY`.
+- `GDX_HPKE_STATIC_PUBLIC_KEY` — override the sequencer HPKE pin (**not required for testnet**). Also read: `GODARK_HPKE_STATIC_PUBLIC_KEY`.
 
 ```bash
 cp .env.example .env

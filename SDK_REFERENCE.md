@@ -73,7 +73,7 @@ Typical variables:
 - `GODARK_PRIVATE_KEY` or `GODARK_PRIVATE_KEY_PATH` (required) — the Ed25519 PKCS#8 PEM, or a
   path to the PEM file. A `.env` line holds one line only: use the path, or write the PEM on one
   line with literal `\n` escapes. There is no passphrase and no HMAC secret.
-- `GDX_HPKE_STATIC_PUBLIC_KEY` (required for localnet/custom encrypted WebSocket trading) — 64 hex chars; aliases `GDX_HPKE_STATIC_PUBKEY`, `GODARK_HPKE_STATIC_PUBLIC_KEY`, `VITE_GDX_HPKE_STATIC_PUBKEY`
+- `GDX_HPKE_STATIC_PUBLIC_KEY` (required for localnet/custom encrypted WebSocket trading) — 64 hex chars; also read: `GODARK_HPKE_STATIC_PUBLIC_KEY`.
 - `GODARK_ACCOUNT` (optional) — base58 fallback for custom edges that omit `account` from auth
 - `GODARK_EDGE_URL` (optional host origin; client appends `/ws/v1`)
 

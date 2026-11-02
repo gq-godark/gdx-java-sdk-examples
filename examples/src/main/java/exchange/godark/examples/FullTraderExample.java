@@ -390,10 +390,9 @@ public final class FullTraderExample {
     System.out.println(sep);
     System.out.println("  Session complete");
     System.out.printf(
-        "  Callback push counts: orders=%d positions=%d snapshots=%d health=%d balance=%d "
+        "  Callback push counts: orders=%d snapshots=%d health=%d balance=%d "
             + "margin=%d funding=%d settle=%d leverage=%d%n",
         counts.getOrDefault("order_update", 0),
-        counts.getOrDefault("position_update", 0),
         counts.getOrDefault("positions_snapshot", 0),
         counts.getOrDefault("system_health", 0),
         counts.getOrDefault("balance_update", 0),

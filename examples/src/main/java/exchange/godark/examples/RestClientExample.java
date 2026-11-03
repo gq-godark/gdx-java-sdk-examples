@@ -9,7 +9,7 @@ import godark.Types;
  * Minimal GodarkRestClient demo — public market-data GETs, Ed25519-signed REST, and account
  * snapshots.
  *
- * <p>For encrypted place/modify/cancel over REST, see the REST trader sample in the SDK.
+ * <p>For encrypted place/modify/cancel over REST, run {@code runFullTraderRest}.
  *
  * <pre>
  *   ./gradlew -p examples runRestClientExample

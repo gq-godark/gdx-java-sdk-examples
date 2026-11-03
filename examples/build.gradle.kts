@@ -35,7 +35,11 @@ val exampleRuns =
         ExampleRun(
             "RestClientExample",
             "exchange.godark.examples.RestClientExample",
-            "Ed25519-signed REST reads + public market-data GETs"))
+            "Ed25519-signed REST reads + public market-data GETs"),
+        ExampleRun(
+            "FullTraderRest",
+            "exchange.godark.examples.FullTraderRest",
+            "REST mass quote, modify, and cancel"))
 
 exampleRuns.forEach { ex ->
     tasks.register<JavaExec>("run${ex.taskSuffix}") {

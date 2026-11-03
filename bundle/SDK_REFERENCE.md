@@ -170,7 +170,7 @@ consumer site.
 | `placeOrder` | `OrderAck placeOrder(String symbol, String side, String orderType, String quantity, String price, String timeInForce, boolean aon, String minFillSize, Long expiryTime) throws GodarkException` | Place encrypted order (decimal strings) |
 | `updateLeverage` | `OrderAck updateLeverage(String symbol, int leverage) throws GodarkException` | Set per-symbol account leverage (place/massQuote inherit this) |
 | `cancelOrder` | `OrderAck cancelOrder(String orderId, String symbol) throws GodarkException` | Cancel by id (overload defaults symbol to `BTC-USDC-PERP`) |
-| `modifyOrder` | `OrderAck modifyOrder(String orderId, String symbol, String newPrice, String newQuantity, String newTriggerPrice) throws GodarkException` | Modify price, quantity, and/or stop trigger (decimal strings) |
+| `modifyOrder` | `OrderAck modifyOrder(String orderId, String symbol, String newPrice, String newQuantity) throws GodarkException` | Modify price and/or quantity (decimal strings) |
 | `massQuote` | `MassQuoteAck massQuote(String symbol, List<MassQuoteLegInput> legs, Boolean postOnly) throws GodarkException` | Bulk cancel-replace ladder |
 
 `side`, `orderType`, and `timeInForce` are **strings** at the command boundary
@@ -189,8 +189,7 @@ A client-order id is sealed inside the encrypted place. The sequencer owns the l
   After an admission reject the id is free to reuse.
 - A command timeout, a dropped connection, and REST HTTP 408 / 500 / 502 / 503 / 504 are an
   unknown outcome. With a client id the SDK then reads Get Order by that id:
-  - a working or terminal row is the placed order (a `TRIGGERED` stop parent counts as placed;
-    `triggeredOrderId` is the child);
+  - a working or terminal row is the placed order;
   - a `REJECTED` row (order id `0`) throws `OrderRejectedException` with the catalog name;
   - `ORDER_NOT_FOUND` (2003) throws `PlaceUnconfirmedException` (safe to retry);
   - anything else throws `UnknownOutcomeException` (do not retry blindly).
@@ -231,8 +230,6 @@ Sequencer pushes beyond orders use the same pattern — each has an
 
 ```java
 client.onPositionsSnapshot(s -> { });
-client.onSystemHealth(h -> { });
-client.onBalanceUpdate(b -> { });
 client.onAccountSummary(a -> { });
 client.onFundingRateUpdate(f -> { });
 ```
@@ -240,8 +237,6 @@ client.onFundingRateUpdate(f -> { });
 | Push | Field highlights | Typical use |
 |------|------------------|-------------|
 | `PositionsSnapshot` | `rows()` (`PositionRow` with `symbolId`, `side`, `size`, `entryPrice`, `markPrice`, …), `source`, `serverTimestamp` | Hydrate open positions on connect; periodic refresh |
-| `SystemHealthUpdate` | `componentId`, `state`, `serving`, `cause`, `updatedAtNanos`, `sequence`, `schemaVersion` | Component health |
-| `BalanceUpdate` | `shieldedBalanceRaw` | Wallet / equity after fills or settlement |
 | `AccountSummaryUpdate` | `account`, `serverTimestamp`, `summary` (`AccountSummary` or null), `asOfTx` | Account totals; a null summary means they are not known yet |
 | `FundingRateUpdate` | `symbolId`, `fundingRate`, `lastFundingRate`, `timestamp` | Funding ticker / metadata |
 
@@ -264,7 +259,7 @@ independent threads — that's the intended pattern in `FullTraderExample`.
 Wire decimals are often exposed as **strings** on push types to preserve
 sequencer precision. **Command APIs accept decimal strings only** for prices
 and sizes (`placeOrder`, `modifyOrder`, mass-quote / batch-modify legs,
-`PlaceOrderOptions` trigger/TP/SL/`quoteNotional`, min-fill). Pass literals
+`PlaceOrderOptions` TP/SL/`quoteNotional`, min-fill). Pass literals
 such as quantity `"0.001"` and price `"67500.5"`. The SDK normalizes those
 strings with `Decimals.normalizeDecimal` against each instrument's
 `price_decimals` / `quantity_decimals`.
@@ -315,8 +310,6 @@ the `serverTimestamp`.
 
 | Type | Notable accessors |
 |------|-------------------|
-| `Types.SystemHealthUpdate` | `componentId`, `state`, `serving`, `cause`, `updatedAtNanos`, `sequence`, `schemaVersion` |
-| `Types.BalanceUpdate` | `account`, `shieldedBalanceRaw`, `timestamp` |
 | `Types.AccountSummaryUpdate` | `account`, `serverTimestamp`, `summary`, `asOfTx` |
 | `Types.FundingRateUpdate` | `symbolId`, `fundingRate`, `lastFundingRate`, `timestamp` |
 
@@ -340,11 +333,11 @@ Note: the wire enum includes additional order types for compatibility, but
 the bundled samples place post-only **`LIMIT`** orders only.
 
 `Types.PlaceOrderOptions` (optional last argument on `placeOrder`) includes
-`reduceOnly`, `postOnly`, `stpMode`, `pegOffsetBps`, `triggerPrice`,
+`reduceOnly`, `postOnly`, `stpMode`, `pegOffsetBps`,
 `takeProfitPrice`, `stopLossPrice`, `slippageBps`, and `quoteNotional`.
-`triggerPrice` / `takeProfitPrice` / `stopLossPrice` / `quoteNotional` are
-**decimal strings** (not numbers). `slippageBps` is only for `MARKET` and
-`STOP_MARKET`. Omit it (null) to use the venue max walk cap (localnet 5%);
+`takeProfitPrice` / `stopLossPrice` / `quoteNotional` are
+**decimal strings** (not numbers). `slippageBps` is only for `MARKET`.
+Omit it (null) to use the venue max walk cap (localnet 5%);
 typical explicit values are 50–500 bps (0.5%–5%). A `PEG` order is not
 post-only (`postOnly` stays false; peg offset is `pegOffsetBps`).
 `MassQuoteLegInput` and `BatchModifyLegInput` likewise take string prices/sizes

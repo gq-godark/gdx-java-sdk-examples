@@ -223,7 +223,7 @@ client.subscribe("orders", "positions");
 ```
 
 **String place.** Quantity and price are strings. `slippageBps` applies only
-to `MARKET` and `STOP_MARKET` (null omits the field; the venue uses its max
+to `MARKET` (null omits the field; the venue uses its max
 walk). A `PEG` order is not post-only.
 
 ```java

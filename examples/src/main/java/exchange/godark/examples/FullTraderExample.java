@@ -111,18 +111,6 @@ public final class FullTraderExample {
                 row.symbolId(), row.side(), row.size(), row.entryPrice(), mark);
           }
         });
-    client.onSystemHealth(
-        h -> {
-          counts.merge("system_health", 1, Integer::sum);
-          System.out.printf(
-              "HEALTH component=%s  state=%d  serving=%s  cause=%s%n",
-              h.componentId(), h.state(), h.serving(), h.cause());
-        });
-    client.onBalanceUpdate(
-        bal -> {
-          counts.merge("balance_update", 1, Integer::sum);
-          System.out.printf("BAL    shielded_raw=%d%n", bal.shieldedBalanceRaw());
-        });
     client.onAccountSummary(
         a -> {
           counts.merge("account_summary", 1, Integer::sum);
@@ -390,12 +378,9 @@ public final class FullTraderExample {
     System.out.println(sep);
     System.out.println("  Session complete");
     System.out.printf(
-        "  Callback push counts: orders=%d snapshots=%d health=%d balance=%d "
-            + "account=%d funding=%d leverage=%d%n",
+        "  Callback push counts: orders=%d snapshots=%d account=%d funding=%d leverage=%d%n",
         counts.getOrDefault("order_update", 0),
         counts.getOrDefault("positions_snapshot", 0),
-        counts.getOrDefault("system_health", 0),
-        counts.getOrDefault("balance_update", 0),
         counts.getOrDefault("account_summary", 0),
         counts.getOrDefault("funding_rate", 0),
         counts.getOrDefault("leverage_settings", 0));

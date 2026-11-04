@@ -62,7 +62,7 @@ Required:
 Optional:
 
 - `GODARK_EDGE_URL` — override the edge URL (default: public testnet `wss://api.godark-dex.com` via the SDK Testnet environment preset).
-- `GDX_HPKE_STATIC_PUBLIC_KEY` — sequencer HPKE static public key (64 hex). Required for **localnet/custom** encrypted trading; hosted testnet/devnet pins are baked in. Aliases: `GDX_HPKE_STATIC_PUBKEY`, `GODARK_HPKE_STATIC_PUBLIC_KEY`, `VITE_GDX_HPKE_STATIC_PUBKEY`.
+- `GDX_HPKE_STATIC_PUBLIC_KEY` — sequencer HPKE static public key (64 hex). Required for **localnet/custom** encrypted trading; hosted testnet/devnet pins are baked in. Also read: `GODARK_HPKE_STATIC_PUBLIC_KEY`.
 - `GODARK_ACCOUNT` — base58 L2 account for encrypted REST. The edge does not return one. Localnet: `4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM`.
 - `GODARK_TLS_SKIP_VERIFY` — set to `1` / `true` for dev TLS on `wss://`.
 
@@ -84,7 +84,7 @@ On localnet, `POST http://127.0.0.1:13304/internal/dev/api-keys` (header
 `{keys:[{account, key_id, private_key}]}`; `private_key` is the PEM. Samples trade
 `BTC-USDC-PERP` (tick 0.5, lot 0.0001) and snap prices to the 0.5 tick.
 
-Protected REST is Ed25519-signed (`API-Key`, `API-Timestamp`, and `API-Signature`). There is no `POST /api/v1/auth/token`. Copy `VITE_GDX_HPKE_STATIC_PUBKEY` from `gdx-web/.env.localnet` if your pin differs. WebSocket login signs `GET /ws/v1`.
+Protected REST is Ed25519-signed (`API-Key`, `API-Timestamp`, and `API-Signature`). There is no `POST /api/v1/auth/token`. Set `GDX_HPKE_STATIC_PUBLIC_KEY` to the localnet sequencer key if your pin differs. WebSocket login signs `GET /ws/v1`.
 
 ## Install
 
@@ -223,7 +223,7 @@ client.subscribe("orders", "positions");
 ```
 
 **String place.** Quantity and price are strings. `slippageBps` applies only
-to `MARKET` and `STOP_MARKET` (null omits the field; the venue uses its max
+to `MARKET` (null omits the field; the venue uses its max
 walk). A `PEG` order is not post-only.
 
 ```java

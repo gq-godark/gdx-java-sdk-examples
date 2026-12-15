@@ -1,13 +1,13 @@
 # GoDark Java SDK Examples
 
-Official GoDark Java SDK (`exchange.godark:godark`) and runnable dark-pool trading examples. The shaded uber-JAR (`sdk/lib/godark-0.2.0-all.jar`, bundling Netty, Jackson, and Protobuf) and Gradle wrapper (`examples/gradlew` / `examples/gradlew.bat`) ship directly in this repository — clone this tag and build with `./gradlew --no-daemon build` directly — either download the self-contained [`godark-java-sdk-v0.2.0-testnet.zip`](https://github.com/gq-godark/gdx-java-sdk-examples/releases/tag/v0.2.0-testnet) release bundle or clone `-b v0.2.0-testnet` directly.
+Official GoDark Java SDK (`exchange.godark:godark`) and runnable dark-pool trading examples. The shaded uber-JAR (`sdk/lib/godark-0.2.0-all.jar`, bundling Netty, Jackson, and Protobuf) and Gradle wrapper (`examples/gradlew` / `examples/gradlew.bat`) ship directly in this repository — either download the self-contained [`godark-java-sdk-v0.2.0-testnet.zip`](https://github.com/gq-godark/gdx-java-sdk-examples/releases/tag/v0.2.0-testnet) release bundle or clone `-b v0.2.0-testnet` directly.
 
 - **Requirements:** **JDK 17+** — JDK 17, 21, or newer (Linux, macOS, Windows; Gradle 8.10 wrapper included; compiles targeting `--release 17` bytecode cleanly on any JDK ≥ 17)
 
 ## Onboarding (TestNet)
 
 1. Open the GoDark TestNet app: `https://app.godark-dex.com`
-2. Sign up, fund your wallet via `https://faucet.godark-dex.com`, and deposit USDC into your **Trading Wallet** (collateral vault).
+2. Sign up, fund your wallet via Circle's faucet at `https://faucet.circle.com` (select **Solana Devnet** for USDC, plus Solana Devnet SOL for network fees), and deposit USDC into your **Trading Balance** (collateral vault).
 3. Go to **Settings → API Key Management → Create API Key** and save:
    - **API Key ID** (`gdk_...`)
    - **Ed25519 Private Key** (`PKCS#8 PEM`, displayed once)
@@ -15,7 +15,7 @@ Official GoDark Java SDK (`exchange.godark:godark`) and runnable dark-pool tradi
 
 ## Install, build, and run
 
-> **Pre-packaged Release `.zip` option:** Prefer a standalone archive without `git`? Download [`godark-java-sdk-v0.2.0-testnet.zip`](https://github.com/gq-godark/gdx-java-sdk-examples/releases/tag/v0.2.0-testnet), run `unzip godark-java-sdk-v0.2.0-testnet.zip && cd godark-java-sdk-v0.2.0-testnet`, copy `.env.example` to `.env` (`examples/.env` if running Gradle inside `examples/`), and run `cd examples && ./gradlew --no-daemon build`.
+> **Pre-packaged Release `.zip` option:** Prefer a standalone archive without `git`? Download [`godark-java-sdk-v0.2.0-testnet.zip`](https://github.com/gq-godark/gdx-java-sdk-examples/releases/tag/v0.2.0-testnet), run `unzip godark-java-sdk-v0.2.0-testnet.zip && cd godark-java-sdk-v0.2.0-testnet`, copy `examples/.env.example` to `examples/.env`, and run `cd examples && ./gradlew --no-daemon build`.
 
 *(Gradle runs with `examples/` as its working directory, so `.env` and any relative `GODARK_PRIVATE_KEY_PATH` live under `examples/`.)*
 

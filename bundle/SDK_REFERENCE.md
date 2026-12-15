@@ -1,16 +1,5 @@
 # GoDark Java SDK Reference (developer / maintainer)
 
-This is the comprehensive reference for maintainers and developers working
-*inside* this repository (writing or modifying examples, reviewing the
-vendored JAR, refreshing pins, etc.).
-
-A trimmed, recipient-facing copy is maintained at
-[`bundle/SDK_REFERENCE.md`](bundle/SDK_REFERENCE.md) and is the one copied
-into the root of released ZIP bundles as `SDK_REFERENCE.md`. The bundle
-version intentionally omits sections that recipients don't need (the
-standalone-bot walkthrough, JAR layout / internals, refresh discipline, and
-sourcing-from-git instructions).
-
 > Scope: the MM examples use persistent **WebSocket encrypted trading** via
 > `godark.GodarkClient`. The SDK also provides `GodarkRestClient` for Ed25519-signed
 > REST, one-shot HPKE account snapshots, and encrypted
@@ -120,7 +109,7 @@ client.onError(
 
 ## Adding `godark` to your project
 
-In this repository, the example Gradle module depends on the vendored uber-JAR
+In this repository, the example Gradle module depends on the bundled uber-JAR
 under `sdk/lib/`:
 
 ```kotlin
@@ -132,17 +121,7 @@ dependencies {
 To consume the JAR from your own project outside this repo, either:
 
 1. Copy `sdk/lib/godark-*-all.jar` into your project and point
-   `implementation(files(...))` at it (the same way this repo does), or
-2. Build it from the upstream source pinned in
-   [`sdk/UPSTREAM_REF`](sdk/UPSTREAM_REF):
-
-   ```bash
-   git clone https://github.com/gq-godark/gdx-java-sdk.git
-   cd gdx-java-sdk
-   git checkout <sha from sdk/UPSTREAM_REF>
-   ./gradlew --no-daemon shadowJar
-   # output: build/libs/godark-<version>-all.jar
-   ```
+   `implementation(files(...))` at it (the same way this repo does).
 
 Both paths use a single uber-JAR with all transitive dependencies shaded in;
 no private Maven registry or repository configuration is required at the
@@ -403,7 +382,7 @@ end-to-end try/catch / `onError` pattern.
 
 ## Gradle integration (your own bot)
 
-Add the vendored uber-JAR to your Gradle module (path is relative to that
+Add the bundled uber-JAR to your Gradle module (path is relative to that
 module's `build.gradle.kts`; adjust if the JAR lives elsewhere):
 
 ```kotlin
@@ -413,7 +392,7 @@ dependencies {
 ```
 
 Match the filename under `sdk/lib/` to the version shipped in this bundle (see
-`sdk/UPSTREAM_REF` and the JAR name on disk).
+the JAR name on disk).
 
 ## Standalone bot (`java` / `javac`)
 
@@ -426,7 +405,7 @@ GODARK_API_KEY_ID=gdk_... GODARK_PRIVATE_KEY_PATH=/path/to/key.pem java -cp "out
 ```
 
 Minimal bot (same flow as the bundled quickstart: connect, far limit sell,
-cancel). **Verified** against the public `GodarkClient` API and the vendored
+cancel). **Verified** against the public `GodarkClient` API and the bundled
 JAR in this distribution:
 
 ```java
@@ -477,56 +456,3 @@ Use `try-with-resources` so `close()` / `disconnect()` runs even if `connect()`
 or trading throws. Handle `GodarkException` in production (log, backoff, or
 surface `OrderRejectedException#errorCode()`).
 
-## Vendored layout (`sdk/`)
-
-The `godark` SDK is vendored as a fat JAR under `sdk/`:
-
-```text
-sdk/
-├── UPSTREAM_REF              # exact upstream commit SHA the JAR was built from
-├── lib/
-│   └── godark-0.2.0-all.jar  # shaded uber-JAR (no private Maven registry needed)
-└── shared/
-    └── symbols.json          # canonical perp symbol table snapshot
-```
-
-The uber-JAR contains both the **public `godark.*` API** (`GodarkClient`,
-`Types`, `Enums`, `*Exception`, `OrderErrors`, …) and the protobuf-generated
-`gdx.common.v1.*`, `gdx.edge.v1.*`, `gdx.sequencer.v1.*` types under their
-own packages. Transitive runtime dependencies (`io.netty.*`,
-`com.fasterxml.jackson.*`, `com.google.*`, …) are shaded in; the JAR is
-self-contained.
-
-## Refreshing the vendored JAR
-
-Maintainers refresh `sdk/` from a sibling `gdx-java-sdk` checkout:
-
-```bash
-./scripts/refresh_sdk.sh /path/to/gdx-java-sdk
-```
-
-The script:
-
-1. Refuses to run if the upstream worktree is dirty (so the recorded SHA
-   matches reality).
-2. Runs `./gradlew --no-daemon shadowJar` in the upstream checkout to
-   rebuild the shadow JAR.
-3. Copies the produced `build/libs/godark-*-all.jar` into `sdk/lib/`,
-   replacing any older variant.
-4. Refreshes `sdk/shared/symbols.json` from upstream.
-5. Writes the upstream HEAD SHA into `sdk/UPSTREAM_REF`.
-
-After running it, `scripts/package.sh` performs a parity check — it rebuilds
-the JAR a second time at the pinned SHA and confirms the vendored copy has
-the same content as the freshly-built one. Layer 2 automation
-(`auto-bump-sdk-pin.yml`) wraps this loop into a rolling auto-PR triggered by
-SDK pushes.
-
-## REST client example
-
-`RestClientExample` demonstrates REST auth, account snapshots, positions,
-open-order reads, and public funding/OI/volume GETs. `GodarkRestClient` also
-supports encrypted place/get/modify/cancel, batch operations, mass quote, and
-`updateLeverage`. Current core intentionally has no REST leverage read:
-consume authenticated WebSocket leverage-settings pushes when that state is
-required.

@@ -137,7 +137,7 @@ To consume the JAR from your own project outside this repo, either:
    [`sdk/UPSTREAM_REF`](sdk/UPSTREAM_REF):
 
    ```bash
-   git clone https://gitlab.prod-env.goquant.io/godark/gdx-java-sdk.git
+   git clone https://github.com/gq-godark/gdx-java-sdk.git
    cd gdx-java-sdk
    git checkout <sha from sdk/UPSTREAM_REF>
    ./gradlew --no-daemon shadowJar

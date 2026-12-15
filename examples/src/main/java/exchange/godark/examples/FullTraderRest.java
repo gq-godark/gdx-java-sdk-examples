@@ -38,18 +38,18 @@ public final class FullTraderRest {
     String restBase =
         ExamplesEnv.first("GODARK_REST_URL", "GDX_REST_URL", "GODARK_EDGE_URL", "GDX_EDGE_URL");
     String httpBase =
-        restBase != null && !restBase.isBlank() ? LiveMark.httpOrigin(restBase) : null;
+        restBase != null && !restBase.isBlank()
+            ? LiveMark.httpOrigin(restBase)
+            : "https://api.godark-dex.com";
     GodarkRestClient.Builder builder =
         GodarkRestClient.builder().apiKeyId(apiKeyId).privateKey(privateKey);
-    String configuredAccount = ExamplesEnv.first("GODARK_ACCOUNT", "GDX_ACCOUNT");
-    if (configuredAccount == null || configuredAccount.isBlank()) {
-      String host = httpBase == null ? "" : httpBase.toLowerCase();
-      if (host.contains("127.0.0.1") || host.contains("localhost")) {
-        configuredAccount = "4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofM";
-      }
-    }
+    String configuredAccount = ExamplesEnv.resolveAccount(httpBase);
     if (configuredAccount != null && !configuredAccount.isBlank()) {
       builder.account(configuredAccount);
+    }
+    String pin = ExamplesEnv.hpkePinFor(httpBase);
+    if (pin != null && !pin.isBlank()) {
+      builder.hpkeStaticPublicKeyHex(pin);
     }
     if (httpBase != null) {
       builder.restBaseUrl(httpBase);

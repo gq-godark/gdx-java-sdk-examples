@@ -87,6 +87,10 @@ public final class FullTraderExample {
     if (accountCfg != null && !accountCfg.isBlank()) {
       b.account(accountCfg);
     }
+    String pin = ExamplesEnv.hpkePinFor(base);
+    if (pin != null && !pin.isBlank()) {
+      b.hpkeStaticPublicKeyHex(pin);
+    }
 
     GodarkClient client = b.build();
 

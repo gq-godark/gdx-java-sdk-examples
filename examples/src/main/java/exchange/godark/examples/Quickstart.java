@@ -45,6 +45,10 @@ public final class Quickstart {
     if (account != null && !account.isBlank()) {
       b.account(account);
     }
+    String pin = ExamplesEnv.hpkePinFor(base);
+    if (pin != null && !pin.isBlank()) {
+      b.hpkeStaticPublicKeyHex(pin);
+    }
     if (GodarkClient.wsUrl(base).startsWith("wss://")
         && ExamplesEnv.truthy("GODARK_TLS_SKIP_VERIFY", "GDX_TLS_SKIP_VERIFY")) {
       b.transport(TransportConfig.DEFAULT.withSslContext(InsecureSsl.context()));

@@ -29,7 +29,7 @@ The Gradle wrapper (`./gradlew`) bootstraps Gradle for the examples project.
 
 1. Open the testnet frontend: `https://app.godark-dex.com`
 2. Create an account using email sign-up.
-3. Fund your testnet account using the faucet: `https://faucet.godark-dex.com`
+3. Fund your testnet account using the faucet: `https://faucet.circle.com (Solana Devnet)`
 4. In the frontend, go to **Settings → API Key Management** and click **Create API Key**.
 5. Save the key ID and the Ed25519 private key (PKCS#8 PEM) for your local `.env`.
 

@@ -168,7 +168,7 @@ public final class SampleOrders {
     return size.signum() < 0;
   }
 
-  private static GodarkRestClient rest(String edgeOrRest) {
+  private static GodarkRestClient rest(String edgeOrRest) throws Exception {
     String apiKeyId = ExamplesEnv.first("GODARK_API_KEY_ID", "GDX_API_KEY_ID");
     String privateKey = ExamplesEnv.privateKey();
     if (apiKeyId == null
@@ -179,7 +179,7 @@ public final class SampleOrders {
     }
     GodarkRestClient.Builder builder =
         GodarkRestClient.builder().apiKeyId(apiKeyId).privateKey(privateKey);
-    String account = ExamplesEnv.first("GODARK_ACCOUNT", "GDX_ACCOUNT");
+    String account = ExamplesEnv.resolveAccount(edgeOrRest);
     if (account != null && !account.isBlank()) {
       builder.account(account);
     }

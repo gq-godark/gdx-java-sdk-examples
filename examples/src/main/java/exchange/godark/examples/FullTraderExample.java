@@ -41,7 +41,7 @@ public final class FullTraderExample {
     String base =
         baseOverride != null && !baseOverride.isBlank()
             ? baseOverride
-            : Environment.TESTNET.edgeBaseUrl();
+            : Environment.DEVNET.edgeBaseUrl();
     System.out.println("Endpoint: " + base);
 
     Map<String, String> headers = new LinkedHashMap<>();
@@ -66,7 +66,7 @@ public final class FullTraderExample {
 
     GodarkClient.Builder b =
         GodarkClient.builder()
-            .environment(Environment.TESTNET)
+            .environment(Environment.DEVNET)
             .transport(transport);
     String apiKeyId = ExamplesEnv.first("GODARK_API_KEY_ID", "GDX_API_KEY_ID");
     String privateKey = ExamplesEnv.privateKey();

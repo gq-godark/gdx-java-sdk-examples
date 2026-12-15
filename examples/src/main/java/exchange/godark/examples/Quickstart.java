@@ -22,9 +22,9 @@ public final class Quickstart {
     String base =
         baseOverride != null && !baseOverride.isBlank()
             ? baseOverride
-            : Environment.TESTNET.edgeBaseUrl();
+            : Environment.DEVNET.edgeBaseUrl();
 
-    GodarkClient.Builder b = GodarkClient.builder().environment(Environment.TESTNET);
+    GodarkClient.Builder b = GodarkClient.builder().environment(Environment.DEVNET);
     String apiKeyId = ExamplesEnv.first("GODARK_API_KEY_ID", "GDX_API_KEY_ID");
     String privateKey = ExamplesEnv.privateKey();
     if (apiKeyId == null
